@@ -56,7 +56,7 @@ fun WidgetPicker(targets: Set<String>, blocked: Boolean, enabled: Boolean, onSel
         }
     }
     BackHandler(onBack = onClose)
-    CadenceTheme {
+    HomeDialogTheme {
         Surface(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp),
                 contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -136,7 +136,7 @@ fun HostedWidget(widget: SavedWidget, info: AppWidgetProviderInfo, controller: W
                 }
             })
     }
-    if (menu) CadenceTheme {
+    if (menu) HomeDialogTheme {
         AlertDialog(onDismissRequest = { menu = false }, title = { Text("ウィジェット") }, text = {
             Column {
                 TextButton(onClick = { controller.remove(widget); menu = false }) { Text("外す") }
@@ -151,7 +151,7 @@ fun HostedWidget(widget: SavedWidget, info: AppWidgetProviderInfo, controller: W
             }
         }, confirmButton = { TextButton(onClick = { menu = false }) { Text("閉じる") } })
     }
-    if (resizing) CadenceTheme {
+    if (resizing) HomeDialogTheme {
         AlertDialog(onDismissRequest = { resizing = false }, title = { Text("高さを変える") }, text = {
             Column {
                 Text("${height.toInt()} dp")

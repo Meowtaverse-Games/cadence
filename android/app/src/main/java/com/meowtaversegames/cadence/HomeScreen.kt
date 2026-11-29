@@ -285,7 +285,7 @@ fun HomeScreen(
             keyboardActions = KeyboardActions(onSearch = { launchFirst() }, onGo = { launchFirst() }))
     }
     menu?.let { app ->
-      CadenceTheme {
+      HomeDialogTheme {
         val isFavorite = app.id in favorites
         val inventoryReady = installedIds != null && !inventoryFailed
         AlertDialog(onDismissRequest = { menu = null }, title = { Text(app.label) },
@@ -331,11 +331,11 @@ fun HomeScreen(
             }, confirmButton = { TextButton(onClick = { menu = null }) { Text("閉じる") } })
       }
     }
-    limitMenu?.let { app -> CadenceTheme {
+    limitMenu?.let { app -> HomeDialogTheme {
         if (!appLimitsFailed) AppLimitChoices(app.label, appLimits[app.packageName],
             { onAppLimit(app.packageName, it) }, { limitMenu = null })
     } }
-    membership?.let { app -> CadenceTheme {
+    membership?.let { app -> HomeDialogTheme {
         CategoryMembershipDialog(app, categories, installedIds.takeUnless { inventoryFailed }, categoriesFailed,
             onCategories, { membership = null })
     } }
@@ -345,7 +345,7 @@ fun HomeScreen(
 internal fun HomeHeader(presentation: HomePresentation, onSettings: () -> Unit, onOpenClock: () -> Unit,
     onOpenCalendar: () -> Unit, onAddWidget: () -> Unit, addReason: String?, compact: Boolean = false) {
     var menu by remember { mutableStateOf(false) }
-    if (menu) CadenceTheme {
+    if (menu) HomeDialogTheme {
         AlertDialog(onDismissRequest = { menu = false }, text = {
             TextButton(enabled = addReason == null, onClick = { menu = false; onAddWidget() }) {
                 Text(addReason ?: "ウィジェットを追加")

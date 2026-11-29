@@ -171,11 +171,13 @@ class MainActivity : ComponentActivity() {
                 }
                 if (widgets.picker) WidgetPicker(runtime.targets, blocked, widgets.pending == null, widgets::add, { widgets.picker = false })
                 error?.let { message ->
-                    androidx.compose.material3.AlertDialog(onDismissRequest = { error = null },
-                        text = { androidx.compose.material3.Text(message) },
-                        confirmButton = { androidx.compose.material3.TextButton(onClick = { error = null }) {
-                            androidx.compose.material3.Text("閉じる")
-                        } })
+                    HomeDialogTheme {
+                        androidx.compose.material3.AlertDialog(onDismissRequest = { error = null },
+                            text = { androidx.compose.material3.Text(message) },
+                            confirmButton = { androidx.compose.material3.TextButton(onClick = { error = null }) {
+                                androidx.compose.material3.Text("閉じる")
+                            } })
+                    }
                 }
             }
         }
