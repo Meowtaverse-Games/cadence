@@ -106,9 +106,13 @@ fun HomeScreen(
     onCategories: (List<HomeCategory>) -> Unit = {},
     categoryApps: List<AppEntry> = snapshot.apps,
     blocked: Boolean = false,
+    appLimits: Map<String, Int> = emptyMap(),
+    appLimitsFailed: Boolean = false,
+    onAppLimit: (String, Int?) -> Unit = { _, _ -> },
 ) {
     var menu by remember(homeRequest) { mutableStateOf<AppEntry?>(null) }
     var menuCategory by remember(homeRequest) { mutableStateOf<String?>(null) }
+    var limitMenu by remember(homeRequest) { mutableStateOf<AppEntry?>(null) }
     var membership by remember(homeRequest) { mutableStateOf<AppEntry?>(null) }
     val pager = rememberHomePager(categories.map { it.id }, homeRequest)
     val pageCount = categories.size + 1
@@ -307,12 +311,19 @@ fun HomeScreen(
                     if (app.packageName !in protectedPackages) TextButton(enabled = !targetsReadFailed, onClick = {
                         onToggleTarget(app); menu = null
                     }) { Text(if (app.packageName in targets) "集中時間に止めるアプリから外す" else "集中時間に止めるアプリにする") }
+                    if (appLimitsFailed) Text(APP_LIMIT_READ_ERROR)
+                    if (app.packageName !in protectedPackages) TextButton(enabled = !appLimitsFailed,
+                        onClick = { limitMenu = app; menu = null }) { Text("使う時間を区切る…") }
                     TextButton(onClick = { onAppInfo(app); menu = null }) { Text("アプリ情報") }
                     if (app.canUninstall) TextButton(onClick = { onUninstall(app); menu = null }) { Text("アンインストール") }
                 }
             }, confirmButton = { TextButton(onClick = { menu = null }) { Text("閉じる") } })
       }
     }
+    limitMenu?.let { app -> CadenceTheme {
+        if (!appLimitsFailed) AppLimitChoices(app.label, appLimits[app.packageName],
+            { onAppLimit(app.packageName, it) }, { limitMenu = null })
+    } }
     membership?.let { app -> CadenceTheme {
         CategoryMembershipDialog(app, categories, installedIds.takeUnless { inventoryFailed }, categoriesFailed,
             onCategories, { membership = null })
