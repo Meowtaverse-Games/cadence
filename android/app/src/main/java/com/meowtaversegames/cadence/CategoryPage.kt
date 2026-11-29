@@ -72,7 +72,7 @@ fun CategoryPage(category: HomeCategory, snapshot: LauncherSnapshot, listState: 
     motionEnabled: Boolean, homeRequest: Int,
     onLaunch: (AppEntry) -> Unit, onMenu: (AppEntry) -> Unit,
     onSettings: () -> Unit, onOpenClock: () -> Unit, onOpenCalendar: () -> Unit,
-    onAddWidget: () -> Unit, widgetAddReason: String?) {
+    onAddWidget: () -> Unit, widgetAddReason: String?, quickLaunchPadding: androidx.compose.ui.unit.Dp = 0.dp) {
     val apps = visibleCategoryApps(category, inventory, targets, blocked)
     val hasBlockedApps = visibleCategoryApps(category, inventory, targets, false).size > apps.size
     val rows = remember(apps) { apps.map { HomeItem.App(it) } }
@@ -94,7 +94,7 @@ fun CategoryPage(category: HomeCategory, snapshot: LauncherSnapshot, listState: 
                 if (hasBlockedApps) "集中時間中のアプリは隠れています"
                 else "アプリを長押しして「カテゴリに入れる」を選ぶと、ここに並びます",
                 Modifier.padding(bottom = 16.dp))
-            LazyColumn(state = listState, modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
+            LazyColumn(state = listState, modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp + quickLaunchPadding)) {
                 items(rows, key = { it.key }) { row ->
                     Box(Modifier.homeEntranceMotion(motion, row.key)) {
                         AppRow(row.entry, snapshot.icons[row.entry.id], size, { onLaunch(row.entry) }, { onMenu(row.entry) })

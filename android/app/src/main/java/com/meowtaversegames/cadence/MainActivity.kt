@@ -24,6 +24,8 @@ class MainActivity : ComponentActivity() {
     private val runtime by lazy { BlockingRuntime.get(this) }
     private lateinit var widgets: WidgetController
     private lateinit var repository: LauncherRepository
+    private val quickLaunchResolver by lazy { QuickLaunchResolver(packageManager, packageName) }
+    private var quickLaunchTargets by mutableStateOf(emptyMap<QuickLaunchKind, QuickLaunchTarget>())
     private var snapshot by mutableStateOf(LauncherSnapshot())
     private var favorites by mutableStateOf(emptyList<String>())
     private var categories by mutableStateOf(emptyList<HomeCategory>())
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && intent.action == ACTION_ADD_WIDGET) widgets.openPicker()
         query = savedInstanceState?.getString("query").orEmpty()
         repository = LauncherRepository(this, onPackageRemoved = { removePackageFavorites(it); removePackageCategories(it); widgets.packageRemoved(it) }) {
+            refreshQuickLaunchTargets()
             if (it.failed) {
                 snapshot = snapshot.copy(failed = true) // Retain the last successful inventory.
                 error = "アプリの一覧を読み込めませんでした"
@@ -137,6 +140,7 @@ class MainActivity : ComponentActivity() {
                     onAddWidget = widgets::openPicker, widgetAddReason = widgets.addReason,
                     categories = categories, categoriesFailed = categoriesFailed, onCategories = ::saveCategories,
                     categoryApps = snapshot.apps, blocked = blocked,
+                    quickLaunchPackages = quickLaunchTargets.mapValues { it.value.packageName }, onQuickLaunch = ::launchQuickApp,
                 )
                 if (widgets.picker) WidgetPicker(runtime.targets, blocked, widgets.pending == null, widgets::add, { widgets.picker = false })
                 error?.let { message ->
@@ -162,6 +166,7 @@ class MainActivity : ComponentActivity() {
         categoriesFailed = storedCategories.failed
         themeSettings = runtime.store.homeTheme.read().value ?: HomeThemeSettings()
         refreshAnimatorScale()
+        refreshQuickLaunchTargets()
         wallpaperObserver.refresh()
         widgets.refresh()
         // Check metadata without discarding temporarily unavailable favorites.
@@ -228,6 +233,22 @@ class MainActivity : ComponentActivity() {
     private fun openHeaderApp(intent: Intent, missingMessage: String) {
         try { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         catch (_: RuntimeException) { Toast.makeText(this, missingMessage, Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun refreshQuickLaunchTargets() {
+        quickLaunchTargets = quickLaunchResolver.resolve()
+    }
+
+    // A2h can hook successful quick launches here without changing each button.
+    private fun launchQuickApp(kind: QuickLaunchKind) {
+        runtime.reconcile(ReconcileSource.VISIBLE_ACTIVITY)
+        // Resolve again to avoid launching a stale default or a replacement component.
+        refreshQuickLaunchTargets()
+        val target = quickLaunchTargets[kind]
+        if (target == null) { error = "開けませんでした"; return }
+        if (runtime.decision?.end != null && target.packageName in runtime.targets) return
+        try { startActivity(target.intent) }
+        catch (_: RuntimeException) { error = "開けませんでした" }
     }
 
     private fun launchApp(app: AppEntry) {
