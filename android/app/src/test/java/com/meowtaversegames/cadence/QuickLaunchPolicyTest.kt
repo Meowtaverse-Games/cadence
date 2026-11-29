@@ -24,35 +24,29 @@ class QuickLaunchPolicyTest {
 
     @Test fun orbsFloatInOppositePhasesWithTheSpecifiedPeriod() {
         for (time in listOf(0f, 400f, 800f, 1600f, 2400f, 3200f)) {
-            val camera = quickLaunchMotion(time, QuickLaunchKind.CAMERA, 1f)
-            val browser = quickLaunchMotion(time, QuickLaunchKind.BROWSER, 1f)
+            val camera = quickLaunchMotion(time, QuickLaunchKind.CAMERA, false)
+            val browser = quickLaunchMotion(time, QuickLaunchKind.BROWSER, false)
             assertEquals(camera.offsetDp, -browser.offsetDp, .0001f)
-            assertEquals(camera.offsetDp, quickLaunchMotion(time + 3200f, QuickLaunchKind.CAMERA, 1f).offsetDp, .0001f)
+            assertEquals(camera.offsetDp, quickLaunchMotion(time + 3200f, QuickLaunchKind.CAMERA, false).offsetDp, .0001f)
         }
-        assertEquals(3f, quickLaunchMotion(800f, QuickLaunchKind.CAMERA, 1f).offsetDp, .0001f)
-        assertEquals(-3f, quickLaunchMotion(2400f, QuickLaunchKind.CAMERA, 1f).offsetDp, .0001f)
+        assertEquals(3f, quickLaunchMotion(800f, QuickLaunchKind.CAMERA, false).offsetDp, .0001f)
+        assertEquals(-3f, quickLaunchMotion(2400f, QuickLaunchKind.CAMERA, false).offsetDp, .0001f)
     }
 
     @Test fun haloBreathesBetweenSpecifiedBoundsAndRepeats() {
-        assertEquals(.375f, quickLaunchMotion(0f, QuickLaunchKind.CAMERA, 1f).haloAlpha, .0001f)
-        assertEquals(.5f, quickLaunchMotion(600f, QuickLaunchKind.CAMERA, 1f).haloAlpha, .0001f)
-        assertEquals(.25f, quickLaunchMotion(1800f, QuickLaunchKind.CAMERA, 1f).haloAlpha, .0001f)
+        assertEquals(.375f, quickLaunchMotion(0f, QuickLaunchKind.CAMERA, false).haloAlpha, .0001f)
+        assertEquals(.5f, quickLaunchMotion(600f, QuickLaunchKind.CAMERA, false).haloAlpha, .0001f)
+        assertEquals(.25f, quickLaunchMotion(1800f, QuickLaunchKind.CAMERA, false).haloAlpha, .0001f)
         for (time in 0..2400 step 100) {
-            val motion = quickLaunchMotion(time.toFloat(), QuickLaunchKind.BROWSER, 1f)
+            val motion = quickLaunchMotion(time.toFloat(), QuickLaunchKind.BROWSER, false)
             assertTrue(motion.haloAlpha in .25f.. .5f)
-            assertEquals(motion.haloAlpha, quickLaunchMotion(time + 2400f, QuickLaunchKind.BROWSER, 1f).haloAlpha, .0001f)
+            assertEquals(motion.haloAlpha, quickLaunchMotion(time + 2400f, QuickLaunchKind.BROWSER, false).haloAlpha, .0001f)
         }
     }
 
-    @Test fun zeroAnimatorScaleFreezesBothOrbsAtMiddleBrightness() {
+    @Test fun frozenClockKeepsBothOrbsStillAtMiddleBrightness() {
         for (kind in QuickLaunchKind.entries) for (time in listOf(0f, 600f, 800f, 100000f)) {
-            assertEquals(QuickLaunchMotion(0f, .375f), quickLaunchMotion(time, kind, 0f))
-        }
-    }
-
-    @Test fun nonzeroAnimatorScaleScalesAnimationTime() {
-        for (kind in QuickLaunchKind.entries) {
-            assertEquals(quickLaunchMotion(400f, kind, 1f), quickLaunchMotion(800f, kind, 2f))
+            assertEquals(QuickLaunchMotion(0f, .375f), quickLaunchMotion(time, kind, true))
         }
     }
 

@@ -121,7 +121,9 @@ fun HomeScreen(
     var searchFocused by remember { mutableStateOf(false) }
     var indexing by remember { mutableStateOf(false) }
     val searching = query.isNotEmpty()
-    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val imeVisible by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
     val quickLaunchKinds = QuickLaunchKind.entries.filter { kind ->
         quickLaunchVisible(quickLaunchPackages[kind], searchFocused, searching, imeVisible, blocked, targets)
     }

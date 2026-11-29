@@ -30,11 +30,11 @@ fun QuickLaunchButtons(kinds: List<QuickLaunchKind>, animatorScale: Float,
         val transition = rememberInfiniteTransition(label = "quick launch")
         transition.animateFloat(0f, 9600f, infiniteRepeatable(tween(9600, easing = LinearEasing)), label = "orb clock")
     }
-    val motionScale = if (animatorScale == 0f) 0f else 1f
+    val frozen = animatorScale == 0f
     Column(modifier.padding(vertical = (QuickLaunchStyle.haloExtentDp + QuickLaunchStyle.driftDp).dp),
         verticalArrangement = Arrangement.spacedBy(QuickLaunchStyle.gapDp.dp)) {
         kinds.forEach { kind ->
-            QuickLaunchOrb(kind, { quickLaunchMotion(clock.value, kind, motionScale) }, animatorScale, onLaunch)
+            QuickLaunchOrb(kind, { quickLaunchMotion(clock.value, kind, frozen) }, animatorScale, onLaunch)
         }
     }
 }

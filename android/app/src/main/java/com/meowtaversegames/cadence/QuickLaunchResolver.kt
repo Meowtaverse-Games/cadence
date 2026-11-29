@@ -34,7 +34,14 @@ class QuickLaunchResolver(private val packages: PackageManager, private val ownP
             val concrete = packages.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
                 .any { it.activityInfo?.let { info -> ComponentName(info.packageName, info.name) == component } == true }
             if (!concrete) null else QuickLaunchTarget(activity.packageName,
-                Intent(intent.selector ?: intent).setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                explicitQuickLaunchIntent(intent, component))
         }
     } catch (_: RuntimeException) { null }
+}
+
+/** Keep the outer MAIN/LAUNCHER identity so a browser's existing task can be reused. */
+internal fun explicitQuickLaunchIntent(source: Intent, component: ComponentName): Intent = Intent(source).apply {
+    selector = null
+    this.component = component
+    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }
