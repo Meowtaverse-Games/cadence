@@ -24,21 +24,27 @@ class AppLimitController private constructor(private val context: Context) {
 
     /** Call only after a successful home launch, from any future home launch path. */
     fun started(packageName: String) {
-        if (!clearSession()) return
-        dismiss()
-        val session = startAppLimit(packageName, store.appLimits.read(), Permissions.protectedPackages(context),
-            System.currentTimeMillis()) ?: return
         try {
+            if (!clearSession()) return
+            dismiss()
+            val session = startAppLimit(packageName, store.appLimits.read(), Permissions.protectedPackages(context),
+                System.currentTimeMillis()) ?: return
             store.appLimitSession.save(session)
             schedule(DEADLINE, session.deadline)
             store.log("app_limit_started package=$packageName deadline=${session.deadline}")
-        } catch (_: Exception) { clearSession(); store.log("app_limit_start_failed") }
+        } catch (_: Exception) {
+            clearSession()
+            store.log("app_limit_start_failed")
+        }
     }
 
     private fun clearSession(): Boolean {
         sessionRevision++
-        alarms.cancel(pending(DEADLINE))
-        return try { store.appLimitSession.save(null); true }
+        return try {
+            alarms.cancel(pending(DEADLINE))
+            store.appLimitSession.save(null)
+            true
+        }
         catch (_: Exception) { store.log("app_limit_clear_failed"); false }
     }
 
@@ -57,13 +63,20 @@ class AppLimitController private constructor(private val context: Context) {
     /** Return the persisted notice even after process death; extras never supply untrusted text. */
     fun homeResumed(): AppLimitDelivery? {
         clearSession()
-        var delivery = store.readAppLimitDelivery() ?: return null
+        var delivery = noticeForHome() ?: return null
         if (delivery.acknowledgedAt == null) {
             delivery = delivery.copy(acknowledgedAt = System.currentTimeMillis())
             saveDelivery(delivery)
             checkDelivery()
         }
         return store.readAppLimitDelivery()
+    }
+
+    fun noticeForHome(): AppLimitDelivery? {
+        val delivery = store.readAppLimitDelivery() ?: return null
+        if (appLimitNoticeValid(delivery, System.currentTimeMillis())) return delivery
+        dismiss()
+        return null
     }
 
     fun dismiss() {
@@ -110,7 +123,7 @@ class AppLimitController private constructor(private val context: Context) {
                         if (!Permissions.usage(context)) store.log("app_limit_usage_denied")
                         val allowed = !limits.failed && session.packageName !in Permissions.protectedPackages(context) &&
                             Permissions.usage(context)
-                        if (clearSession() && allowed && decision == AppLimitDecision.NOTICE) deliver(session)
+                        if (clearSession() && allowed && decision == AppLimitDecision.NOTICE) deliver(session, !interactive || locked)
                     }
                 } catch (_: Exception) { store.log("app_limit_deadline_failed") }
                 finally { finished() }
@@ -118,8 +131,10 @@ class AppLimitController private constructor(private val context: Context) {
         }
     }
 
-    private fun deliver(session: AppLimitSession) {
-        val delivery = AppLimitDelivery(UUID.randomUUID().toString(), session, System.currentTimeMillis())
+    private fun deliver(session: AppLimitSession, waitingForUnlock: Boolean) {
+        val delivery = AppLimitDelivery(UUID.randomUUID().toString(), session, System.currentTimeMillis(),
+            waitingForUnlock = waitingForUnlock)
+        if (!appLimitNoticeValid(delivery, System.currentTimeMillis())) return
         if (!saveDelivery(delivery)) return
         // A separate alarm survives process death; the handler also avoids idle-alarm throttling
         // delaying the check when this process is still running. Both are idempotent.
@@ -131,7 +146,7 @@ class AppLimitController private constructor(private val context: Context) {
     }
 
     fun checkDelivery() {
-        val delivery = store.readAppLimitDelivery() ?: return
+        val delivery = noticeForHome() ?: return
         if (delivery.checked) return
         val now = System.currentTimeMillis()
         if (now < delivery.requestedAt + 3_000) {
@@ -139,10 +154,13 @@ class AppLimitController private constructor(private val context: Context) {
             return
         }
         // Mark before notifying, so a delayed duplicate alarm cannot repeat delivery.
-        if (!saveDelivery(delivery.copy(checked = true))) return
+        val checked = delivery.copy(checked = true)
+        if (!saveDelivery(checked)) return
         alarms.cancel(pending(VERIFY))
         if (appLimitDeliveryFailed(delivery, now)) {
             store.log("app_limit_home_not_resumed")
+            // Clear the card before switching to notification, even if notification permission is absent.
+            if (!appLimitNoticeValid(checked, now)) saveDelivery(null)
             notifyFallback(delivery)
         }
     }

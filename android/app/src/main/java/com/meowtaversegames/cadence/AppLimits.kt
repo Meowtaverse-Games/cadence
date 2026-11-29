@@ -79,21 +79,21 @@ class AppLimitSessionStore(private val readFile: () -> String?, private val writ
         ReadValue(readFile()?.let(AppLimitJson::decodeSession), false)
     } catch (_: Exception) { logFailure(); ReadValue(null, true) }
     @Synchronized fun save(session: AppLimitSession?) {
-        check(!read().failed) { "Unreadable session must be preserved" }
+        read() // Log corruption, but transient session state may always be replaced.
         writeFile(AppLimitJson.encodeSession(session))
     }
 }
 
-/** Persisted until dismissed, including while the home is behind the lock screen. */
+/** Retained for unlock only when the deadline arrived with the screen off or locked. */
 data class AppLimitDelivery(val token: String, val session: AppLimitSession, val requestedAt: Long,
-    val acknowledgedAt: Long? = null, val checked: Boolean = false)
+    val acknowledgedAt: Long? = null, val checked: Boolean = false, val waitingForUnlock: Boolean = false)
 
 object AppLimitDeliveryJson {
     fun encode(value: AppLimitDelivery?): String = value?.let {
         buildJsonObject {
             put("token", it.token); put("session", Json.parseToJsonElement(AppLimitJson.encodeSession(it.session)))
             put("requestedAt", it.requestedAt); put("acknowledgedAt", it.acknowledgedAt?.let(::JsonPrimitive) ?: JsonNull)
-            put("checked", it.checked)
+            put("checked", it.checked); put("waitingForUnlock", it.waitingForUnlock)
         }.toString()
     } ?: "null"
     fun decode(text: String): AppLimitDelivery? {
@@ -104,10 +104,16 @@ object AppLimitDeliveryJson {
             requireNotNull(AppLimitJson.decodeSession(doc.getValue("session").toString())),
             doc.getValue("requestedAt").jsonPrimitive.long,
             doc.getValue("acknowledgedAt").takeUnless { it == JsonNull }?.jsonPrimitive?.long,
-            doc.getValue("checked").jsonPrimitive.boolean)
+            doc.getValue("checked").jsonPrimitive.boolean,
+            doc["waitingForUnlock"]?.jsonPrimitive?.boolean ?: false)
     }
 }
 
 fun appLimitDeliveryFailed(delivery: AppLimitDelivery, now: Long): Boolean =
     !delivery.checked && now >= delivery.requestedAt + 3_000 &&
-        (delivery.acknowledgedAt == null || delivery.acknowledgedAt > delivery.requestedAt + 3_000)
+        delivery.acknowledgedAt == null
+
+/** Expiry is measured from the original deadline, not from a delayed alarm or unlock. */
+fun appLimitNoticeValid(delivery: AppLimitDelivery, now: Long): Boolean =
+    now - delivery.session.deadline < 30 * 60_000L &&
+        !(delivery.checked && delivery.acknowledgedAt == null && !delivery.waitingForUnlock)

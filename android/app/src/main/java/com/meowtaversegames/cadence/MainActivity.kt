@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
     private var homeResumed = false
     private val noticeScreenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
+            if (homeResumed && appLimitsController.screenReady()) limitNotice = appLimitsController.noticeForHome()
             noticeActive = homeResumed && appLimitsController.screenReady()
         }
     }
@@ -274,15 +275,18 @@ class MainActivity : ComponentActivity() {
         try {
             getSystemService(LauncherApps::class.java).startMainActivity(
                 requireNotNull(ComponentName.unflattenFromString(app.id)), Process.myUserHandle(), null, null)
-            appLimitsController.started(app.packageName)
-            limitNotice = null
-        } catch (_: RuntimeException) { error = "アプリを開けませんでした" }
+        } catch (_: RuntimeException) {
+            error = "アプリを開けませんでした"
+            return
+        }
+        appLimitsController.started(app.packageName)
+        limitNotice = null
     }
 
     private fun refreshAppLimits() {
         val stored = runtime.store.appLimits.read()
         appLimits = stored.value.orEmpty()
-        appLimitsFailed = stored.failed || runtime.store.appLimitSession.read().failed
+        appLimitsFailed = stored.failed
     }
 
     private fun saveAppLimit(packageName: String, minutes: Int?) {

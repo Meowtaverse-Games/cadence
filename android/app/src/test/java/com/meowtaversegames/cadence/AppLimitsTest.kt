@@ -133,14 +133,35 @@ class AppLimitsTest {
         store().save(null)
         assertNull(store().read().value)
     }
-    @Test fun corruptSessionNeverNotifiesAndIsPreserved() {
+    @Test fun corruptSessionDoesNotNotifyButAllowsNewSession() {
         var file = "broken"
-        val store = AppLimitSessionStore({ file }, { file = it }, {})
+        var failures = 0
+        val store = AppLimitSessionStore({ file }, { file = it }, { failures++ })
         assertTrue(store.read().failed)
         assertEquals(AppLimitDecision.NONE, decide(listOf(event(20_000)), value = store.read().value))
-        assertTrue(runCatching { store.save(session) }.isFailure)
-        assertTrue(runCatching { store.save(null) }.isFailure)
-        assertEquals("broken", file)
+        val next = startAppLimit("example.game", ReadValue(mapOf("example.game" to 5), false), emptySet(), 40_000)
+        store.save(next)
+        assertEquals(next, store.read().value)
+        assertTrue(failures > 0)
+    }
+    @Test fun homeResumeCanClearCorruptSession() {
+        var file = "broken"
+        var failures = 0
+        val store = AppLimitSessionStore({ file }, { file = it }, { failures++ })
+        store.save(null)
+        assertEquals("null", file)
+        assertEquals(ReadValue<AppLimitSession>(null, false), store.read())
+        assertEquals(1, failures)
+    }
+    @Test fun sessionReadIoFailureDoesNotPreventReplacement() {
+        var file: String? = null
+        var unreadable = true
+        var failures = 0
+        val store = AppLimitSessionStore({ if (unreadable) error("synthetic read failure") else file },
+            { file = it; unreadable = false }, { failures++ })
+        store.save(session)
+        assertEquals(session, store.read().value)
+        assertEquals(1, failures)
     }
     @Test fun invalidSessionTimestampsAndDurationAreRejected() {
         listOf(session.copy(startedAt = -1), session.copy(deadline = session.startedAt),
@@ -150,16 +171,53 @@ class AppLimitsTest {
         assertTrue(runCatching { AppLimitJson.decodeSession("""{"packageName":2,"startedAt":20000,"deadline":320000}""") }.isFailure)
     }
     @Test fun deliveryRoundTripsWithAcknowledgementAndCheckedFlag() {
-        val delivery = AppLimitDelivery("synthetic-token", session, 320_000, 321_000, true)
+        val delivery = AppLimitDelivery("synthetic-token", session, 320_000, 321_000, true, waitingForUnlock = true)
         assertEquals(delivery, AppLimitDeliveryJson.decode(AppLimitDeliveryJson.encode(delivery)))
         assertNull(AppLimitDeliveryJson.decode(AppLimitDeliveryJson.encode(null)))
     }
-    @Test fun fallbackIsDueOnlyOnceAfterThreeSecondsWithoutTimelyResume() {
+    @Test fun fallbackIsDueOnlyOnceAfterThreeSecondsWithoutResume() {
         val delivery = AppLimitDelivery("synthetic-token", session, 320_000)
         assertFalse(appLimitDeliveryFailed(delivery, 322_999))
         assertTrue(appLimitDeliveryFailed(delivery, 323_000))
         assertFalse(appLimitDeliveryFailed(delivery.copy(acknowledgedAt = 323_000), 324_000))
-        assertTrue(appLimitDeliveryFailed(delivery.copy(acknowledgedAt = 323_001), 324_000))
+        assertFalse(appLimitDeliveryFailed(delivery.copy(acknowledgedAt = 323_001), 324_000))
         assertFalse(appLimitDeliveryFailed(delivery.copy(checked = true), 324_000))
     }
+    @Test fun lockedDeadlineRetainsCardForUnlockAtTwentyNineMinutes() {
+        val delivery = AppLimitDelivery("synthetic-token", session, session.deadline,
+            checked = true, waitingForUnlock = true)
+        assertTrue(appLimitNoticeValid(delivery, session.deadline + 29 * 60_000L))
+    }
+    @Test fun lockedDeadlineExpiresAtThirtyMinutesAndStaysExpiredAtThirtyOne() {
+        val delivery = AppLimitDelivery("synthetic-token", session, session.deadline,
+            checked = true, waitingForUnlock = true)
+        assertFalse(appLimitNoticeValid(delivery, session.deadline + 30 * 60_000L))
+        assertFalse(appLimitNoticeValid(delivery, session.deadline + 31 * 60_000L))
+    }
+    @Test fun unlockedDeadlineSwitchedToNotificationCannotBecomeCardLater() {
+        val delivery = AppLimitDelivery("synthetic-token", session, session.deadline)
+        assertTrue(appLimitNoticeValid(delivery, session.deadline + 2_000))
+        assertTrue(appLimitDeliveryFailed(delivery, session.deadline + 3_000))
+        val notified = delivery.copy(checked = true)
+        assertFalse(appLimitNoticeValid(notified, session.deadline + 4_000))
+        assertFalse(appLimitNoticeValid(notified, session.deadline + 29 * 60_000L))
+    }
+    @Test fun delayedVerificationAfterUnlockDoesNotNotifyAndKeepsUnexpiredCard() {
+        val resumedAt = session.deadline + 29 * 60_000L
+        val delivery = AppLimitDelivery("synthetic-token", session, session.deadline,
+            acknowledgedAt = resumedAt, waitingForUnlock = true)
+        assertFalse(appLimitDeliveryFailed(delivery, resumedAt))
+        assertTrue(appLimitNoticeValid(delivery.copy(checked = true), resumedAt))
+    }
+    @Test fun delayedAlarmDoesNotExtendCardExpiry() {
+        val delivery = AppLimitDelivery("synthetic-token", session, session.deadline + 31 * 60_000L)
+        assertFalse(appLimitNoticeValid(delivery, delivery.requestedAt))
+    }
+    @Test fun oldDeliveryWithoutScreenStateDefaultsToNotRetainingFallbackCard() {
+        val legacy = """{"token":"synthetic-token","session":${AppLimitJson.encodeSession(session)},"requestedAt":320000,"acknowledgedAt":null,"checked":true}"""
+        val delivery = requireNotNull(AppLimitDeliveryJson.decode(legacy))
+        assertFalse(delivery.waitingForUnlock)
+        assertFalse(appLimitNoticeValid(delivery, session.deadline + 4_000))
+    }
+
 }
