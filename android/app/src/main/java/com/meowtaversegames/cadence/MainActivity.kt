@@ -164,6 +164,7 @@ class MainActivity : ComponentActivity() {
                         quickLaunchPackages = quickLaunchTargets.mapValues { it.value.packageName }, onQuickLaunch = ::launchQuickApp,
                         appLimits = appLimits, appLimitsFailed = appLimitsFailed, onAppLimit = ::saveAppLimit,
                     )
+                    // Last child: the full-size notice intercepts touches above all home content, including quick buttons.
                     limitNotice?.let { notice ->
                         AppLimitNotice(notice, appLimitsController.body(notice.session), noticeActive, ::dismissLimitNotice)
                     }
@@ -284,24 +285,25 @@ class MainActivity : ComponentActivity() {
         refreshQuickLaunchTargets()
         val target = quickLaunchTargets[kind]
         if (target == null) { error = "開けませんでした"; return }
-        if (runtime.decision?.end != null && target.packageName in runtime.targets) return
-        try { startActivity(target.intent) }
-        catch (_: RuntimeException) { error = "開けませんでした" }
+        launchHomeApp(target.packageName, "開けませんでした") { startActivity(target.intent) }
     }
 
     private fun launchApp(app: AppEntry) {
         // Recheck at the tap: a boundary may have arrived since composition.
         runtime.reconcile(ReconcileSource.VISIBLE_ACTIVITY)
-        if (runtime.decision?.end != null && app.packageName in runtime.targets) return
-        try {
+        launchHomeApp(app.packageName, "アプリを開けませんでした") {
             getSystemService(LauncherApps::class.java).startMainActivity(
                 requireNotNull(ComponentName.unflattenFromString(app.id)), Process.myUserHandle(), null, null)
-        } catch (_: RuntimeException) {
-            error = "アプリを開けませんでした"
-            return
         }
-        appLimitsController.started(app.packageName)
-        limitNotice = null
+    }
+
+    private fun launchHomeApp(packageName: String, failureMessage: String, launch: () -> Unit) {
+        val result = launchHomeApp(packageName, runtime.decision?.end != null, runtime.targets,
+            noticeVisible = limitNotice != null, launch = launch, started = { launchedPackage ->
+                appLimitsController.started(launchedPackage)
+                limitNotice = null
+            })
+        if (result == HomeLaunchResult.FAILED) error = failureMessage
     }
 
     private fun refreshAppLimits() {
