@@ -17,10 +17,23 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
 import java.time.Instant
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    private val appLimitsController by lazy { AppLimitController.get(this) }
+    private var appLimits by mutableStateOf(emptyMap<String, Int>())
+    private var appLimitsFailed by mutableStateOf(false)
+    private var limitNotice by mutableStateOf<AppLimitDelivery?>(null)
+    private var noticeActive by mutableStateOf(false)
+    private var homeResumed = false
+    private val noticeScreenReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) {
+            if (homeResumed && appLimitsController.screenReady()) limitNotice = appLimitsController.noticeForHome()
+            noticeActive = homeResumed && appLimitsController.screenReady()
+        }
+    }
     private val runtime by lazy { BlockingRuntime.get(this) }
     private lateinit var widgets: WidgetController
     private lateinit var repository: LauncherRepository
@@ -51,6 +64,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         window.isNavigationBarContrastEnforced = false
+        androidx.core.content.ContextCompat.registerReceiver(this, noticeScreenReceiver,
+            android.content.IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT)
+            }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         themeSettings = runtime.store.homeTheme.read().value ?: HomeThemeSettings()
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
             false, animationScaleObserver)
@@ -64,7 +81,10 @@ class MainActivity : ComponentActivity() {
         widgets = WidgetController(this, runtime, savedInstanceState) { error = it }
         if (savedInstanceState == null && intent.action == ACTION_ADD_WIDGET) widgets.openPicker()
         query = savedInstanceState?.getString("query").orEmpty()
-        repository = LauncherRepository(this, onPackageRemoved = { removePackageFavorites(it); removePackageCategories(it); widgets.packageRemoved(it) }) {
+        repository = LauncherRepository(this, onPackageRemoved = {
+            removePackageFavorites(it); removePackageCategories(it); widgets.packageRemoved(it)
+            appLimitsController.packageRemoved(it); refreshAppLimits()
+        }) {
             refreshQuickLaunchTargets()
             if (it.failed) {
                 snapshot = snapshot.copy(failed = true) // Retain the last successful inventory.
@@ -117,38 +137,47 @@ class MainActivity : ComponentActivity() {
                 }
                 val visibleWidgets = visibleWidgets(widgets.saved, widgets.providers.keys, runtime.targets, blocked)
                 val restingCount = restingAppCount(snapshot.apps, runtime.targets)
-                HomeScreen(
-                    HomePresentation(now, runtime.statusText(), warnings,
-                        runtime.decision?.end?.takeIf { restingCount > 0 }?.let {
-                            "$restingCount 個のアプリを ${clockText(it)} まで休ませています"
-                        }, notificationsMissing = !runtime.permissionState.notifications),
-                    visibleSnapshot, favorites, snapshot.installedIds, snapshot.failed,
-                    runtime.targets, protectedPackages, runtime.readFailed,
-                    homeRequest, ::launchApp, ::saveFavorites, ::toggleTarget, ::showAppInfo,
-                    { app -> open(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null))) },
-                    { open(Intent(this, SettingsActivity::class.java)) },
-                    query, { query = it }, homeListState, themeSettings.size,
-                    onOpenClock = { openHeaderApp(Intent(AlarmClock.ACTION_SHOW_ALARMS), "時計のアプリが見つかりません") },
-                    onOpenCalendar = { openHeaderApp(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,
-                        Intent.CATEGORY_APP_CALENDAR), "カレンダーのアプリが見つかりません") },
-                    scrollMotion = themeSettings.scrollMotion, animatorScale = animatorScale,
-                    defaultHome = runtime.permissionState.home, favoritesFailed = favoritesFailed,
-                    widgets = visibleWidgets,
-                    widgetContent = { widget -> widgets.providers[widget.id]?.let { info ->
-                        HostedWidget(widget, info, widgets, visibleWidgets.map { it.id }) { runtime.store.log("widget_create_failed") }
-                    } },
-                    onAddWidget = widgets::openPicker, widgetAddReason = widgets.addReason,
-                    categories = categories, categoriesFailed = categoriesFailed, onCategories = ::saveCategories,
-                    categoryApps = snapshot.apps, blocked = blocked,
-                    quickLaunchPackages = quickLaunchTargets.mapValues { it.value.packageName }, onQuickLaunch = ::launchQuickApp,
-                )
+                Box {
+                    HomeScreen(
+                        HomePresentation(now, runtime.statusText(), warnings,
+                            runtime.decision?.end?.takeIf { restingCount > 0 }?.let {
+                                "$restingCount 個のアプリを ${clockText(it)} まで休ませています"
+                            }, notificationsMissing = !runtime.permissionState.notifications),
+                        visibleSnapshot, favorites, snapshot.installedIds, snapshot.failed,
+                        runtime.targets, protectedPackages, runtime.readFailed,
+                        homeRequest, ::launchApp, ::saveFavorites, ::toggleTarget, ::showAppInfo,
+                        { app -> open(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null))) },
+                        { open(Intent(this@MainActivity, SettingsActivity::class.java)) },
+                        query, { query = it }, homeListState, themeSettings.size,
+                        onOpenClock = { openHeaderApp(Intent(AlarmClock.ACTION_SHOW_ALARMS), "時計のアプリが見つかりません") },
+                        onOpenCalendar = { openHeaderApp(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,
+                            Intent.CATEGORY_APP_CALENDAR), "カレンダーのアプリが見つかりません") },
+                        scrollMotion = themeSettings.scrollMotion, animatorScale = animatorScale,
+                        defaultHome = runtime.permissionState.home, favoritesFailed = favoritesFailed,
+                        widgets = visibleWidgets,
+                        widgetContent = { widget -> widgets.providers[widget.id]?.let { info ->
+                            HostedWidget(widget, info, widgets, visibleWidgets.map { it.id }) { runtime.store.log("widget_create_failed") }
+                        } },
+                        onAddWidget = widgets::openPicker, widgetAddReason = widgets.addReason,
+                        categories = categories, categoriesFailed = categoriesFailed, onCategories = ::saveCategories,
+                        categoryApps = snapshot.apps, blocked = blocked,
+                        quickLaunchPackages = quickLaunchTargets.mapValues { it.value.packageName }, onQuickLaunch = ::launchQuickApp,
+                        appLimits = appLimits, appLimitsFailed = appLimitsFailed, onAppLimit = ::saveAppLimit,
+                    )
+                    // Last child: the full-size notice intercepts touches above all home content, including quick buttons.
+                    limitNotice?.let { notice ->
+                        AppLimitNotice(notice, appLimitsController.body(notice.session), noticeActive, ::dismissLimitNotice)
+                    }
+                }
                 if (widgets.picker) WidgetPicker(runtime.targets, blocked, widgets.pending == null, widgets::add, { widgets.picker = false })
                 error?.let { message ->
-                    androidx.compose.material3.AlertDialog(onDismissRequest = { error = null },
-                        text = { androidx.compose.material3.Text(message) },
-                        confirmButton = { androidx.compose.material3.TextButton(onClick = { error = null }) {
-                            androidx.compose.material3.Text("閉じる")
-                        } })
+                    HomeDialogTheme {
+                        androidx.compose.material3.AlertDialog(onDismissRequest = { error = null },
+                            text = { androidx.compose.material3.Text(message) },
+                            confirmButton = { androidx.compose.material3.TextButton(onClick = { error = null }) {
+                                androidx.compose.material3.Text("閉じる")
+                            } })
+                    }
                 }
             }
         }
@@ -156,6 +185,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        homeResumed = true
+        limitNotice = appLimitsController.homeResumed()
+        noticeActive = appLimitsController.screenReady()
+        refreshAppLimits()
         runtime.reconcile(ReconcileSource.VISIBLE_ACTIVITY)
         protectedPackages = Permissions.protectedPackages(this)
         val stored = runtime.store.readFavorites()
@@ -177,6 +210,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         error = null
+        if (limitNotice != null && !appLimitsController.isNoticeIntent(intent)) dismissLimitNotice()
         if (intent.action == ACTION_ADD_WIDGET) widgets.openPicker() else widgets.picker = false
         query = ""
         homeListState.requestScrollToItem(0)
@@ -201,6 +235,12 @@ class MainActivity : ComponentActivity() {
         widgets.startListening()
     }
 
+    override fun onPause() {
+        homeResumed = false
+        noticeActive = false
+        super.onPause()
+    }
+
     override fun onStop() {
         widgets.stopListening()
         super.onStop()
@@ -214,6 +254,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(noticeScreenReceiver)
         contentResolver.unregisterContentObserver(animationScaleObserver)
         wallpaperObserver.close()
         repository.close()
@@ -246,19 +287,48 @@ class MainActivity : ComponentActivity() {
         refreshQuickLaunchTargets()
         val target = quickLaunchTargets[kind]
         if (target == null) { error = "開けませんでした"; return }
-        if (runtime.decision?.end != null && target.packageName in runtime.targets) return
-        try { startActivity(target.intent) }
-        catch (_: RuntimeException) { error = "開けませんでした" }
+        launchHomeApp(target.packageName, "開けませんでした") { startActivity(target.intent) }
     }
 
     private fun launchApp(app: AppEntry) {
         // Recheck at the tap: a boundary may have arrived since composition.
         runtime.reconcile(ReconcileSource.VISIBLE_ACTIVITY)
-        if (runtime.decision?.end != null && app.packageName in runtime.targets) return
-        try {
+        launchHomeApp(app.packageName, "アプリを開けませんでした") {
             getSystemService(LauncherApps::class.java).startMainActivity(
                 requireNotNull(ComponentName.unflattenFromString(app.id)), Process.myUserHandle(), null, null)
-        } catch (_: RuntimeException) { error = "アプリを開けませんでした" }
+        }
+    }
+
+    private fun launchHomeApp(packageName: String, failureMessage: String, launch: () -> Unit) {
+        val result = launchHomeApp(packageName, runtime.decision?.end != null, runtime.targets,
+            noticeVisible = limitNotice != null, launch = launch, started = { launchedPackage ->
+                appLimitsController.started(launchedPackage)
+                limitNotice = null
+            })
+        if (result == HomeLaunchResult.FAILED) error = failureMessage
+    }
+
+    private fun refreshAppLimits() {
+        val stored = runtime.store.appLimits.read()
+        appLimits = stored.value.orEmpty()
+        appLimitsFailed = stored.failed
+    }
+
+    private fun saveAppLimit(packageName: String, minutes: Int?) {
+        if (minutes != null && packageName in Permissions.protectedPackages(this)) return
+        try {
+            val stored = runtime.store.appLimits.read()
+            check(!stored.failed)
+            val next = stored.value.orEmpty().toMutableMap()
+            if (minutes == null) next.remove(packageName) else next[packageName] = minutes
+            runtime.store.appLimits.save(next)
+        } catch (_: Exception) { error = "使う時間の区切りを保存できませんでした。読み込めないファイルは保護されています" }
+        refreshAppLimits()
+    }
+
+    private fun dismissLimitNotice() {
+        appLimitsController.dismiss()
+        limitNotice = null
     }
 
     private fun removePackageFavorites(packageName: String) {

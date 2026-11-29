@@ -106,11 +106,15 @@ fun HomeScreen(
     onCategories: (List<HomeCategory>) -> Unit = {},
     categoryApps: List<AppEntry> = snapshot.apps,
     blocked: Boolean = false,
+    appLimits: Map<String, Int> = emptyMap(),
+    appLimitsFailed: Boolean = false,
+    onAppLimit: (String, Int?) -> Unit = { _, _ -> },
     quickLaunchPackages: Map<QuickLaunchKind, String> = emptyMap(),
     onQuickLaunch: (QuickLaunchKind) -> Unit = {},
 ) {
     var menu by remember(homeRequest) { mutableStateOf<AppEntry?>(null) }
     var menuCategory by remember(homeRequest) { mutableStateOf<String?>(null) }
+    var limitMenu by remember(homeRequest) { mutableStateOf<AppEntry?>(null) }
     var membership by remember(homeRequest) { mutableStateOf<AppEntry?>(null) }
     val pager = rememberHomePager(categories.map { it.id }, homeRequest)
     val pageCount = categories.size + 1
@@ -281,7 +285,7 @@ fun HomeScreen(
             keyboardActions = KeyboardActions(onSearch = { launchFirst() }, onGo = { launchFirst() }))
     }
     menu?.let { app ->
-      CadenceTheme {
+      HomeDialogTheme {
         val isFavorite = app.id in favorites
         val inventoryReady = installedIds != null && !inventoryFailed
         AlertDialog(onDismissRequest = { menu = null }, title = { Text(app.label) },
@@ -318,13 +322,20 @@ fun HomeScreen(
                     if (app.packageName !in protectedPackages) TextButton(enabled = !targetsReadFailed, onClick = {
                         onToggleTarget(app); menu = null
                     }) { Text(if (app.packageName in targets) "集中時間に止めるアプリから外す" else "集中時間に止めるアプリにする") }
+                    if (appLimitsFailed) Text(APP_LIMIT_READ_ERROR)
+                    if (app.packageName !in protectedPackages) TextButton(enabled = !appLimitsFailed,
+                        onClick = { limitMenu = app; menu = null }) { Text("使う時間を区切る…") }
                     TextButton(onClick = { onAppInfo(app); menu = null }) { Text("アプリ情報") }
                     if (app.canUninstall) TextButton(onClick = { onUninstall(app); menu = null }) { Text("アンインストール") }
                 }
             }, confirmButton = { TextButton(onClick = { menu = null }) { Text("閉じる") } })
       }
     }
-    membership?.let { app -> CadenceTheme {
+    limitMenu?.let { app -> HomeDialogTheme {
+        if (!appLimitsFailed) AppLimitChoices(app.label, appLimits[app.packageName],
+            { onAppLimit(app.packageName, it) }, { limitMenu = null })
+    } }
+    membership?.let { app -> HomeDialogTheme {
         CategoryMembershipDialog(app, categories, installedIds.takeUnless { inventoryFailed }, categoriesFailed,
             onCategories, { membership = null })
     } }
@@ -334,7 +345,7 @@ fun HomeScreen(
 internal fun HomeHeader(presentation: HomePresentation, onSettings: () -> Unit, onOpenClock: () -> Unit,
     onOpenCalendar: () -> Unit, onAddWidget: () -> Unit, addReason: String?, compact: Boolean = false) {
     var menu by remember { mutableStateOf(false) }
-    if (menu) CadenceTheme {
+    if (menu) HomeDialogTheme {
         AlertDialog(onDismissRequest = { menu = false }, text = {
             TextButton(enabled = addReason == null, onClick = { menu = false; onAddWidget() }) {
                 Text(addReason ?: "ウィジェットを追加")

@@ -78,16 +78,10 @@ fun CategoryPage(category: HomeCategory, snapshot: LauncherSnapshot, listState: 
     val rows = remember(apps) { apps.map { HomeItem.App(it) } }
     val motion = rememberEntranceMotion(listState, rows, motionEnabled, homeRequest)
     val colors = LocalHomeColors.current
-    val shape = RoundedCornerShape(CategoryGlass.cornerDp.dp)
     Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 52.dp, top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         HomeHeader(presentation, onSettings, onOpenClock, onOpenCalendar, onAddWidget, widgetAddReason, compact = true)
-        Column(Modifier.weight(1f).fillMaxWidth().clip(shape)
-            .background(Color(0xFF000000.toInt() or CategoryGlass.plateRgb(colors.darkText)).copy(alpha = CategoryGlass.plateAlpha))
-            .background(Brush.verticalGradient(listOf(colors.text.copy(alpha = CategoryGlass.highlightAlpha), Color.Transparent)))
-            .drawWithCache { val noise = glassNoise; onDrawBehind { drawRect(noise, alpha = CategoryGlass.noiseAlpha) } }
-            .border(CategoryGlass.borderDp.dp, Brush.verticalGradient(listOf(
-                colors.text.copy(alpha = CategoryGlass.borderTopAlpha), colors.text.copy(alpha = CategoryGlass.borderBottomAlpha))), shape)
+        Column(Modifier.weight(1f).fillMaxWidth().homeGlassPlate(colors)
             .padding(horizontal = 16.dp)) {
             Text(category.name, Modifier.padding(vertical = 20.dp), style = MaterialTheme.typography.headlineMedium)
             if (apps.isEmpty()) Text(
@@ -103,4 +97,15 @@ fun CategoryPage(category: HomeCategory, snapshot: LauncherSnapshot, listState: 
             }
         }
     }
+}
+
+/** Shared glass treatment for category frames and the app-limit notice. */
+fun Modifier.homeGlassPlate(colors: HomeColors): Modifier {
+    val shape = RoundedCornerShape(CategoryGlass.cornerDp.dp)
+    return this.clip(shape)
+        .background(Color(0xFF000000.toInt() or CategoryGlass.plateRgb(colors.darkText)).copy(alpha = CategoryGlass.plateAlpha))
+        .background(Brush.verticalGradient(listOf(colors.text.copy(alpha = CategoryGlass.highlightAlpha), Color.Transparent)))
+        .drawWithCache { val noise = glassNoise; onDrawBehind { drawRect(noise, alpha = CategoryGlass.noiseAlpha) } }
+        .border(CategoryGlass.borderDp.dp, Brush.verticalGradient(listOf(
+            colors.text.copy(alpha = CategoryGlass.borderTopAlpha), colors.text.copy(alpha = CategoryGlass.borderBottomAlpha))), shape)
 }

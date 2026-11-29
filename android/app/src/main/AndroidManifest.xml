@@ -58,6 +58,7 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Detect selected foreground apps during user-scheduled focus intervals and show a blocking activity." />
         </service>
+        <receiver android:name=".AppLimitReceiver" android:exported="false" />
         <receiver android:name=".BlockingReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

@@ -23,6 +23,8 @@ import kotlinx.coroutines.delay
 
 /** A2a settings, permission instructions, and debug controls. App enumeration uses the home worker. */
 class SettingsActivity : ComponentActivity() {
+    private var appLimits by mutableStateOf(emptyMap<String, Int>())
+    private var appLimitsFailed by mutableStateOf(false)
     private val runtime by lazy { BlockingRuntime.get(this) }
     private var apps by mutableStateOf<List<AppEntry>>(emptyList())
     private var protectedPackages by mutableStateOf(emptySet<String>())
@@ -44,6 +46,8 @@ class SettingsActivity : ComponentActivity() {
         // Auto system-bar styles follow the device theme; content already uses safeDrawingPadding.
         enableEdgeToEdge()
         repository = LauncherRepository(this, loadIcons = false, onPackageRemoved = { packageName ->
+            AppLimitController.get(this).packageRemoved(packageName)
+            refreshAppLimits()
             val stored = runtime.store.categories.read()
             categoriesFailed = stored.failed
             categories = stored.value.orEmpty()
@@ -104,6 +108,7 @@ class SettingsActivity : ComponentActivity() {
                         }) { Text("ウィジェットを追加") }
                         widgetAddReason?.let { Text(it) }
                     }
+                    item { AppLimitSettings(appLimits, appLimitsFailed, apps, protectedPackages, ::saveAppLimit) }
                     item { CategorySettings(categories, categoriesFailed, apps, installedIds, ::saveCategories) }
                     items(PermissionKind.entries) { kind ->
                         val missing = kind in runtime.permissionState.missing()
@@ -155,6 +160,7 @@ class SettingsActivity : ComponentActivity() {
         super.onResume()
         runtime.reconcile(ReconcileSource.VISIBLE_ACTIVITY)
         protectedPackages = Permissions.protectedPackages(this)
+        refreshAppLimits()
         favoritesFailed = runtime.store.readFavorites().failed
         val storedCategories = runtime.store.categories.read()
         categories = storedCategories.value.orEmpty()
@@ -172,6 +178,24 @@ class SettingsActivity : ComponentActivity() {
     override fun onDestroy() {
         repository.close()
         super.onDestroy()
+    }
+
+    private fun refreshAppLimits() {
+        val stored = runtime.store.appLimits.read()
+        appLimits = stored.value.orEmpty()
+        appLimitsFailed = stored.failed
+    }
+
+    private fun saveAppLimit(packageName: String, minutes: Int?) {
+        if (minutes != null && packageName in Permissions.protectedPackages(this)) return
+        try {
+            val stored = runtime.store.appLimits.read()
+            check(!stored.failed)
+            val next = stored.value.orEmpty().toMutableMap()
+            if (minutes == null) next.remove(packageName) else next[packageName] = minutes
+            runtime.store.appLimits.save(next)
+        } catch (_: Exception) { actionError = "使う時間の区切りを保存できませんでした。読み込めないファイルは保護されています" }
+        refreshAppLimits()
     }
 
     private fun saveCategories(value: List<HomeCategory>) {
