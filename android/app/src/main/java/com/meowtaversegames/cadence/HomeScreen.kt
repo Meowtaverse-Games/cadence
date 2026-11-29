@@ -109,6 +109,8 @@ fun HomeScreen(
     appLimits: Map<String, Int> = emptyMap(),
     appLimitsFailed: Boolean = false,
     onAppLimit: (String, Int?) -> Unit = { _, _ -> },
+    quickLaunchPackages: Map<QuickLaunchKind, String> = emptyMap(),
+    onQuickLaunch: (QuickLaunchKind) -> Unit = {},
 ) {
     var menu by remember(homeRequest) { mutableStateOf<AppEntry?>(null) }
     var menuCategory by remember(homeRequest) { mutableStateOf<String?>(null) }
@@ -123,6 +125,13 @@ fun HomeScreen(
     var searchFocused by remember { mutableStateOf(false) }
     var indexing by remember { mutableStateOf(false) }
     val searching = query.isNotEmpty()
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val imeVisible by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    val quickLaunchKinds = QuickLaunchKind.entries.filter { kind ->
+        quickLaunchVisible(quickLaunchPackages[kind], searchFocused, searching, imeVisible, blocked, targets)
+    }
+    val quickLaunchPadding = quickLaunchReservedDp(quickLaunchKinds.size).dp
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val layout = remember(snapshot.sections, favorites, query, widgets, favoritesFailed, searching) {
@@ -168,7 +177,7 @@ fun HomeScreen(
     val standardContent: @Composable () -> Unit = {
         Row(Modifier.fillMaxSize()) {
             LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxHeight(),
-                contentPadding = PaddingValues(start = 24.dp, end = 8.dp, top = 12.dp, bottom = 24.dp)) {
+                contentPadding = PaddingValues(start = 24.dp, end = 8.dp, top = 12.dp, bottom = 24.dp + quickLaunchPadding)) {
                 items(layout.items, key = { it.key }) { item ->
                     val moving = item !is HomeItem.Widget && item.key != "header"
                     val rowModifier = if (!moving) Modifier else Modifier.homeEntranceMotion(motionState, item.key)
@@ -235,11 +244,13 @@ fun HomeScreen(
                                 scrollMotion == ScrollMotion.LOWER_LEFT && animatorScale != 0f &&
                                     pager.currentPage == virtualPage && !pager.isScrollInProgress,
                                 homeRequest, onLaunch, { menuCategory = category.id; menu = it },
-                                onSettings, onOpenClock, onOpenCalendar, onAddWidget, widgetAddReason)
+                                onSettings, onOpenClock, onOpenCalendar, onAddWidget, widgetAddReason, quickLaunchPadding)
                         }
                     }
                 }
             }
+            if (quickLaunchKinds.isNotEmpty()) QuickLaunchButtons(quickLaunchKinds, animatorScale, onQuickLaunch,
+                Modifier.align(Alignment.BottomEnd).padding(end = (44 + QuickLaunchStyle.haloExtentDp + QuickLaunchStyle.driftDp).dp))
         }
         if (pageCount > 1) {
             // Announce only the settled page, not intermediate pages crossed by a drag.
@@ -487,13 +498,14 @@ private fun HomePreview(blocked: Boolean = false, warning: Boolean = false, empt
             visible, if (empty) emptyList() else previewApps.map { it.id }, previewApps.map { it.id }.toSet(), false,
             setOf("synthetic.play"), emptySet(), false, 0,
             {}, {}, {}, {}, {}, {}, search, { search = it }, rememberLazyListState(), size,
-            onOpenClock = {}, onOpenCalendar = {})
+            onOpenClock = {}, onOpenCalendar = {}, blocked = blocked,
+            quickLaunchPackages = mapOf(QuickLaunchKind.CAMERA to "example.camera", QuickLaunchKind.BROWSER to "synthetic.play"))
     }
 }
 }
-@Preview(name = "歯車・見出しなしのお気に入り", widthDp = 412, heightDp = 915)
+@Preview(name = "右下のボタン・暗い壁紙・白い文字", widthDp = 412, heightDp = 915)
 @Composable private fun FreeHomePreview() = HomePreview()
-@Preview(name = "ブロック中", widthDp = 412, heightDp = 915)
+@Preview(name = "右下のボタン・ブロック中に1つ隠す", widthDp = 412, heightDp = 915)
 @Composable private fun FocusHomePreview() = HomePreview(blocked = true)
 @Preview(name = "警告あり", widthDp = 412, heightDp = 915)
 @Composable private fun WarningHomePreview() = HomePreview(warning = true)

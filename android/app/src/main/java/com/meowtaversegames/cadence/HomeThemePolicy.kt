@@ -94,3 +94,25 @@ object CategoryGlass {
     const val borderDp = 1
     fun plateRgb(darkText: Boolean): Int = if (darkText) 0xFFFFFF else 0x000000
 }
+
+/** Quick-launch glass shares the category plate's tone, without reading wallpaper pixels. */
+object QuickLaunchStyle {
+    const val diameterDp = 56
+    const val gapDp = 14
+    const val haloExtentDp = 10
+    const val driftDp = 3
+    const val driftPeriodMillis = 3200
+    const val haloPeriodMillis = 2400
+    const val plateAlpha = 0.32f
+    const val highlightAlpha = 0.35f
+    const val borderDp = 1
+    const val borderTopAlpha = 0.5f
+    const val borderBottomAlpha = 0.15f
+    const val haloMinAlpha = 0.25f
+    const val haloMaxAlpha = 0.5f
+    const val haloMidAlpha = (haloMinAlpha + haloMaxAlpha) / 2
+    const val symbolDp = 26
+    const val symbolStrokeDp = 2
+    const val pressedScale = 0.9f
+    fun plateRgb(darkText: Boolean): Int = CategoryGlass.plateRgb(darkText)
+}
