@@ -183,7 +183,7 @@ class SettingsActivity : ComponentActivity() {
     private fun refreshAppLimits() {
         val stored = runtime.store.appLimits.read()
         appLimits = stored.value.orEmpty()
-        appLimitsFailed = stored.failed
+        appLimitsFailed = stored.failed || runtime.store.appLimitSession.read().failed
     }
 
     private fun saveAppLimit(packageName: String, minutes: Int?) {

@@ -19,6 +19,7 @@ class AppLimitController private constructor(private val context: Context) {
     private val store = LocalStore(context)
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
+    private var sessionRevision = 0L
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "cadence-app-limit") }
 
     /** Call only after a successful home launch, from any future home launch path. */
@@ -35,6 +36,7 @@ class AppLimitController private constructor(private val context: Context) {
     }
 
     private fun clearSession(): Boolean {
+        sessionRevision++
         alarms.cancel(pending(DEADLINE))
         return try { store.appLimitSession.save(null); true }
         catch (_: Exception) { store.log("app_limit_clear_failed"); false }
@@ -92,6 +94,7 @@ class AppLimitController private constructor(private val context: Context) {
         }
         val interactive = context.getSystemService(PowerManager::class.java).isInteractive
         val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        val queryRevision = sessionRevision
         worker.execute {
             val events = try {
                 readEvents(context.getSystemService(UsageStatsManager::class.java),
@@ -100,7 +103,7 @@ class AppLimitController private constructor(private val context: Context) {
             handler.post {
                 try {
                     // HOME, removal, or another launch while the query ran invalidates this result.
-                    if (store.appLimitSession.read().value == session) {
+                    if (sessionRevision == queryRevision && store.appLimitSession.read().value == session) {
                         val decision = decideAppLimit(session, events, interactive, locked, now, context.packageName)
                         if (events == null) store.log("app_limit_events_unavailable")
                         val limits = store.appLimits.read()

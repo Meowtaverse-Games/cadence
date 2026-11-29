@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
                         runtime.targets, protectedPackages, runtime.readFailed,
                         homeRequest, ::launchApp, ::saveFavorites, ::toggleTarget, ::showAppInfo,
                         { app -> open(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null))) },
-                        { open(Intent(this, SettingsActivity::class.java)) },
+                        { open(Intent(this@MainActivity, SettingsActivity::class.java)) },
                         query, { query = it }, homeListState, themeSettings.size,
                         onOpenClock = { openHeaderApp(Intent(AlarmClock.ACTION_SHOW_ALARMS), "時計のアプリが見つかりません") },
                         onOpenCalendar = { openHeaderApp(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,
@@ -282,7 +282,7 @@ class MainActivity : ComponentActivity() {
     private fun refreshAppLimits() {
         val stored = runtime.store.appLimits.read()
         appLimits = stored.value.orEmpty()
-        appLimitsFailed = stored.failed
+        appLimitsFailed = stored.failed || runtime.store.appLimitSession.read().failed
     }
 
     private fun saveAppLimit(packageName: String, minutes: Int?) {
