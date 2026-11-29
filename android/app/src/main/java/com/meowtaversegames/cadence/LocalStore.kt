@@ -17,6 +17,14 @@ class LocalStore(context: Context) {
         { log("widgets_read_failed") })
     val categories = CategoryStore({ read("categories.json") }, { write("categories.json", it) },
         { log("categories_read_failed") })
+    val appLimits = AppLimitStore({ read("app-limits.json") }, { write("app-limits.json", it) },
+        { log("app_limits_read_failed") })
+    val appLimitSession = AppLimitSessionStore({ read("app-limit-session.json") }, { write("app-limit-session.json", it) },
+        { log("app_limit_session_read_failed") })
+    fun readAppLimitDelivery(): AppLimitDelivery? = try {
+        read("app-limit-delivery.json")?.let(AppLimitDeliveryJson::decode)
+    } catch (_: Exception) { log("app_limit_delivery_read_failed"); null }
+    fun saveAppLimitDelivery(value: AppLimitDelivery?) = write("app-limit-delivery.json", AppLimitDeliveryJson.encode(value))
     private val timetable = LastGoodValue<CachedTimetable>()
     private val targets = LastGoodValue<Set<String>>()
 
