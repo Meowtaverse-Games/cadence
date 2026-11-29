@@ -196,7 +196,7 @@ class BlockingService : Service() {
 }
 
 /** Only called on the query executor. No shared mutable service or Compose state is accessed. */
-private fun readEvents(usage: UsageStatsManager, from: Long, to: Long): List<ActivityEvent>? {
+internal fun readEvents(usage: UsageStatsManager, from: Long, to: Long): List<ActivityEvent>? {
     val events = usage.queryEvents(from, to) ?: return null
     val input = mutableListOf<ActivityEvent>()
     val event = UsageEvents.Event()

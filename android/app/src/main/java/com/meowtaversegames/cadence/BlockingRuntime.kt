@@ -205,6 +205,8 @@ class BlockingReceiver : BroadcastReceiver() {
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> ReconcileSource.SYSTEM_BROADCAST
             else -> return
         }
+        if (intent.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+                Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) AppLimitController.get(context).reset()
         BlockingRuntime.get(context).reconcile(source)
     }
 }
