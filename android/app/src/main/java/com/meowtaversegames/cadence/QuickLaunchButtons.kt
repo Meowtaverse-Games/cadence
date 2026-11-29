@@ -55,7 +55,7 @@ private fun QuickLaunchOrb(kind: QuickLaunchKind, motion: () -> QuickLaunchMotio
         val outer = radius + QuickLaunchStyle.haloExtentDp.dp.toPx()
         val brush = Brush.radialGradient(0f to Color.Transparent,
             radius / outer * .85f to colors.accent, radius / outer to colors.accent,
-            1f to Color.Transparent, center = center, radius = outer)
+            1f to Color.Transparent, center = Offset(size.width / 2, size.height / 2), radius = outer)
         onDrawBehind {
             drawCircle(brush, radius = outer,
                 alpha = if (pressed) QuickLaunchStyle.haloMaxAlpha else motion().haloAlpha)
