@@ -14,7 +14,7 @@ iPhone、Android、Windows PC の指定アプリを、利用者が何も操作�
 | iOS | Swift / SwiftUI、iOS 16 以上、`FamilyControls` の `.individual` 認可 |
 | Windows | C# / .NET 8 のタスクトレイ常駐アプリ（Windows サービスにはしない） |
 | Android | Kotlin / Jetpack Compose のホームアプリ（ランチャー）。前面のアプリの検知でブロック画面を出す。ユーザー補助サービスと端末管理（Device Owner）は使わない |
-| 同期 | Firebase（Authentication のメール・パスワード、Cloud Firestore）。同期するのは時間割だけ |
+| 同期 | Firebase（Authentication のメール・パスワード、Cloud Firestore）。同期するのは時間割だけ（MVP のあとに、手動の集中の状態と記録を足す。`docs/focus-sessions.md`） |
 | 時間割の編集 | iPhone アプリだけで行う。Windows と Android は読み取り専用 |
 | ブロック対象 | 端末ごとに選び、その端末にだけ保存する（同期しない）。iPhone はアプリ選択画面、Windows は exe 名、Android はパッケージ名 |
 | タイムゾーン | MVP は `Asia/Tokyo`（UTC+9 固定、夏時間なし）だけを扱う |
@@ -727,7 +727,7 @@ Cadence の画面が前面にあるとき）からだけにする。それ以外
 - 有効な時間割はアプリ専用の領域にキャッシュする。文書が無い・無効・エラーのときは、直前に有効だった時間割で
   ブロックを続け、理由をホーム画面と設定画面に示す（Windows と同じく、ブロックが外れる方向に倒さない）。
   サインアウトしても、キャッシュの時間割でブロックを続ける。
-- Android からは書き込まない。
+- Android からは時間割を書き込まない（手動の集中は書き込む。`docs/focus-sessions.md`）。
 
 ### 設定画面
 
@@ -791,6 +791,8 @@ debug ビルドだけ、Firebase なしでブロックを確かめるため「�
   書き込みのたびに（一部のフィールドだけを更新する場合も）`updatedAt` を
   `FieldValue.serverTimestamp()` で入れる。入れないと書き込みが拒否される。
   ルールはエミュレーターで自動テストする（`firebase/test/`、CI は `.github/workflows/firebase.yml`）。
+  MVP のあとに、手動の集中の文書（`users/{uid}/focus/current` と `users/{uid}/focusSessions/{sessionId}`）の
+  ルールを足す（`docs/focus-sessions.md`）。
 - リージョンは `asia-northeast1`。
 - 準備の手順（プロジェクトの作成、メール・パスワードの有効化、アカウントの作成、
   サインアップの無効化、ルールのデプロイ、各端末への接続情報の配置）は、PR 3a で
@@ -832,7 +834,8 @@ debug ビルドだけ、Firebase なしでブロックを確かめるため「�
 
 ## MVP の対象外
 
-- 集中時間の記録、カレンダー、ヒートマップ
+- 集中時間の記録、カレンダー、ヒートマップ（MVP のあとの手動の集中では、終わった区間の時刻と長さだけを
+  Firestore に残す。アプリの画面には出さない。`docs/focus-sessions.md`）
 - iOS の Live Activity とウィジェット
 - 解除のしにくさの強化（待ち時間、アプリ削除の防止、Windows サービス化）
 - 保護者による管理（`.child` 認可）
@@ -875,3 +878,5 @@ PR 4 は、Firebase が無くても iPhone でブロックを確かめられる�
 
 PR 2、3a、3b の実装は互いに依存しないので並行して進める。ただし、PR 3b を実際の Firebase と
 Windows で通して確かめるのは、PR 3a の手順で Firebase を準備し、ルールをデプロイしたあとになる。
+
+MVP のあとの手動の集中（PR F1〜F4）の順序は `docs/focus-sessions.md` に書く。A4 とは互いに依存しない。
