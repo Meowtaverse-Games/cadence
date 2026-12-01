@@ -330,6 +330,7 @@ snapshot の種類と行動の組が直前に記録した snapshot と同じで�
   （`{ "apiKey": "...", "projectId": "..." }`）から読む。リポジトリには含めない
   （Firebase CLI の `firebase/firebase.json` とは別物）。
 - 時間割もキャッシュも無いときはブロックせず、トレイの表示で知らせる。
+- MVP のあとに、手動の集中の取得・ブロック・トレイの操作を足す（`docs/focus-sessions.md`）。
 
 ## Android アプリ
 

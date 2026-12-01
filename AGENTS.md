@@ -1,7 +1,7 @@
 # Cadence
 
 先に決めた時間割どおりに、iPhone、Android、Windows の指定アプリを自動でブロックする集中用アプリ。
-仕様は `docs/mvp-spec.md` を正とする。
+仕様は `docs/mvp-spec.md` を正とする。MVP のあとの手動の集中（集中と休憩の区間）は `docs/focus-sessions.md` を正とする。
 
 ## Language
 
