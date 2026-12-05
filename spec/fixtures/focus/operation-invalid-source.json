@@ -1,0 +1,22 @@
+{
+  "name": "operation-invalid-source",
+  "description": "source は決められた4種類だけ。",
+  "kind": "operations",
+  "current": null,
+  "steps": [
+    {
+      "now": 1800000000000,
+      "source": "other",
+      "operation": {
+        "type": "start",
+        "phase": "focus",
+        "minutes": 25,
+        "sessionId": "20270115T090000Z-12345678"
+      },
+      "expected": {
+        "applied": false,
+        "reason": "invalid_source"
+      }
+    }
+  ]
+}

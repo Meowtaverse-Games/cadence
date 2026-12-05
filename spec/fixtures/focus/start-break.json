@@ -1,0 +1,41 @@
+{
+  "name": "start-break",
+  "description": "休憩も新しい区間として始められる。",
+  "kind": "operations",
+  "current": null,
+  "steps": [
+    {
+      "now": 1800000000000,
+      "source": "api",
+      "operation": {
+        "type": "start",
+        "phase": "break",
+        "minutes": 5,
+        "sessionId": "20270115T090000Z-12345678"
+      },
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 1,
+          "phase": "break",
+          "source": "api",
+          "updatedAt": 1800000000000,
+          "status": "running",
+          "sessionId": "20270115T090000Z-12345678",
+          "plannedMinutes": 5,
+          "startedAt": 1800000000000,
+          "runningSince": 1800000000000,
+          "remainingMs": 300000,
+          "activeMs": 0
+        },
+        "record": null,
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.startedAt",
+          "current.runningSince"
+        ]
+      }
+    }
+  ]
+}

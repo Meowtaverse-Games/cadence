@@ -33,11 +33,14 @@ android/    Kotlin / Jetpack Compose。ホームアプリ（ランチャー）
   core/          時間割の展開などの純粋ロジック（Kotlin/JVM、Android 非依存）
 firebase/   firestore.rules と firebase.json（ルールのみ。プロジェクト設定は置かない）
 spec/fixtures/  iOS・Android・Windows のテストが読む、時間割の展開の共通テストケース
+spec/fixtures/focus/  手動の集中（docs/focus-sessions.md）の共通テストケース
 docs/       仕様と運用手順
 ```
 
 時間割の展開ロジックは Swift、C#、Kotlin に実装する。3つの一致は
 `spec/fixtures/` の共通テストケースで保証し、1つだけを変えない。
+手動の集中の判定と操作は F1 では Kotlin のみに実装する。C#（F3）と Swift（F4）は
+`spec/fixtures/focus/` の同じテストケースで揃える。
 
 ## 検証
 

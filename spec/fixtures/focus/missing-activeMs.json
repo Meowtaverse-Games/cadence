@@ -1,0 +1,28 @@
+{
+  "name": "missing-activeMs",
+  "description": "必須の activeMs が欠けているため無効。",
+  "kind": "assessment",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000000000,
+    "status": "running",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 25,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000
+  },
+  "now": 1800000000000,
+  "expected": {
+    "valid": false,
+    "state": "none",
+    "endsAt": null,
+    "pausedRemainingMs": null,
+    "pausedActiveMs": null,
+    "blocked": false,
+    "nextBoundary": null
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "paused-12h-43200000",
+  "description": "一時停止から12時間ちょうどまでは一時停止中、それを超えると未片付け。",
+  "kind": "assessment",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000300000,
+    "status": "paused",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 25,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000,
+    "activeMs": 0,
+    "pausedAt": 1800000300000
+  },
+  "now": 1800043500000,
+  "expected": {
+    "valid": true,
+    "state": "paused",
+    "endsAt": 1800001500000,
+    "pausedRemainingMs": 1200000,
+    "pausedActiveMs": 300000,
+    "blocked": false,
+    "nextBoundary": null
+  }
+}

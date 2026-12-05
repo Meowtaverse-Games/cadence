@@ -1,0 +1,33 @@
+{
+  "name": "clean-reject-paused",
+  "description": "操作の前提となる実効の状態でないため変更しない。",
+  "kind": "operations",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000300000,
+    "status": "paused",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 25,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000,
+    "activeMs": 0,
+    "pausedAt": 1800000300000
+  },
+  "steps": [
+    {
+      "now": 1800000300000,
+      "source": "api",
+      "operation": {
+        "type": "clean"
+      },
+      "expected": {
+        "applied": false,
+        "reason": "not_applicable"
+      }
+    }
+  ]
+}

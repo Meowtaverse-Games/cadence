@@ -20,6 +20,102 @@ service cloud.firestore {
       allow create, update: if isOwner() && isValidTimetable();
       allow delete, list: if false;
     }
+    function focusOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function focusShape(d) {
+      let base = ['schemaVersion', 'rev', 'phase', 'source', 'updatedAt'];
+      let running = base.concat(['status', 'sessionId', 'plannedMinutes',
+        'startedAt', 'runningSince', 'remainingMs', 'activeMs']);
+      let required = d.phase == 'none' ? base :
+        (d.status == 'paused' ? running.concat(['pausedAt']) : running);
+      return d.keys().hasAll(required)
+        && d.keys().hasOnly(required.concat(['releasedAt']))
+        && d.schemaVersion is int && d.schemaVersion == 1
+        && d.rev is int && d.rev >= 1
+        && d.phase in ['none', 'focus', 'break']
+        && d.source in ['ios', 'android', 'windows', 'api']
+        && d.updatedAt is timestamp
+        && (!('releasedAt' in d) || d.releasedAt is timestamp)
+        && (d.phase == 'none' || (
+          d.status in ['running', 'paused']
+          && d.sessionId is string
+          && d.sessionId.matches('^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$')
+          && d.plannedMinutes is int && d.plannedMinutes >= 1 && d.plannedMinutes <= 240
+          && d.remainingMs is int && d.remainingMs >= 0 && d.remainingMs <= 14400000
+          && d.activeMs is int && d.activeMs >= 0 && d.activeMs <= 14400000
+          && d.startedAt is timestamp && d.runningSince is timestamp
+          && (d.status != 'paused' || d.pausedAt is timestamp)));
+    }
+    match /users/{uid}/focus/current {
+      function previous() {
+        return resource == null ? {'phase': 'none', 'rev': 0} : resource.data;
+      }
+      function starts(p, n) {
+        return (p.phase == 'none' || p.sessionId != n.sessionId)
+          && n.status == 'running'
+          && n.startedAt == request.time && n.runningSince == request.time
+          && n.remainingMs == n.plannedMinutes * 60000 && n.activeMs == 0;
+      }
+      function continues(p, n) {
+        return p.phase != 'none' && p.sessionId == n.sessionId
+          && p.phase == n.phase && p.plannedMinutes == n.plannedMinutes
+          && p.startedAt == n.startedAt
+          && ((p.status == 'paused' && n.status == 'running'
+            && n.runningSince == request.time
+            && n.remainingMs == p.remainingMs - (p.pausedAt.toMillis() - p.runningSince.toMillis())
+            && n.activeMs == p.activeMs + (p.pausedAt.toMillis() - p.runningSince.toMillis())
+            && n.remainingMs > 0)
+          || (p.status == 'running' && n.status == 'paused'
+            && request.time.toMillis() < p.runningSince.toMillis() + p.remainingMs
+            && n.pausedAt == request.time
+            && n.diff(p).affectedKeys().hasOnly(
+              ['rev', 'status', 'pausedAt', 'source', 'updatedAt', 'releasedAt'])));
+      }
+      function releaseValid(p, n) {
+        let leavesFocus = p.phase == 'focus' && p.status == 'running'
+          && (n.phase == 'none' || n.sessionId != p.sessionId || n.status != 'running');
+        return leavesFocus
+          ? (('releasedAt' in n) ? n.releasedAt == request.time
+            : request.time.toMillis() >= p.runningSince.toMillis() + p.remainingMs)
+          : !('releasedAt' in n);
+      }
+      function recordsValid(p, n) {
+        return (n.phase == 'none' || (p.phase != 'none' && p.sessionId == n.sessionId)
+            || !exists(/databases/$(database)/documents/users/$(uid)/focusSessions/$(n.sessionId)))
+          && (p.phase == 'none' || (n.phase != 'none' && p.sessionId == n.sessionId)
+            || existsAfter(/databases/$(database)/documents/users/$(uid)/focusSessions/$(p.sessionId)));
+      }
+      function validWrite() {
+        let p = previous();
+        let n = request.resource.data;
+        return (resource == null || focusShape(p))
+          && focusShape(n) && n.updatedAt == request.time && n.rev == p.rev + 1
+          && (n.phase == 'none' || starts(p, n) || continues(p, n))
+          && releaseValid(p, n) && recordsValid(p, n);
+      }
+      allow get: if focusOwner(uid);
+      allow create, update: if focusOwner(uid) && validWrite();
+      allow delete, list: if false;
+    }
+    match /users/{uid}/focusSessions/{sessionId} {
+      function validRecord() {
+        let d = request.resource.data;
+        let keys = ['schemaVersion', 'phase', 'plannedMinutes', 'startedAt',
+          'endedAt', 'activeMs', 'outcome'];
+        return d.keys().hasAll(keys) && d.keys().hasOnly(keys)
+          && d.schemaVersion is int && d.schemaVersion == 1
+          && d.phase in ['focus', 'break'] && d.outcome in ['completed', 'stopped']
+          && d.plannedMinutes is int && d.plannedMinutes >= 1 && d.plannedMinutes <= 240
+          && d.startedAt is timestamp && d.endedAt is timestamp
+          && d.startedAt <= d.endedAt && d.endedAt <= request.time
+          && d.activeMs is int && d.activeMs >= 0
+          && d.activeMs <= d.endedAt.toMillis() - d.startedAt.toMillis() + 300000;
+      }
+      allow get, list, delete: if focusOwner(uid);
+      allow create: if focusOwner(uid) && validRecord();
+      allow update: if false;
+    }
     // Unmatched paths are denied by default.
   }
 }

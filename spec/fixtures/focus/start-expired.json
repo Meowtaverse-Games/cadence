@@ -1,0 +1,65 @@
+{
+  "name": "start-expired",
+  "description": "前の区間の記録は仕様の表に従い、停止なら pausedAt、期限切れなら endsAt を使う。",
+  "kind": "operations",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000000000,
+    "status": "running",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 25,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000,
+    "activeMs": 0
+  },
+  "steps": [
+    {
+      "now": 1800001500000,
+      "source": "api",
+      "operation": {
+        "type": "start",
+        "phase": "focus",
+        "minutes": 25,
+        "sessionId": "20270115T090000Z-12345678"
+      },
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 2,
+          "phase": "focus",
+          "source": "api",
+          "updatedAt": 1800001500000,
+          "status": "running",
+          "sessionId": "20270115T090000Z-12345678",
+          "plannedMinutes": 25,
+          "startedAt": 1800001500000,
+          "runningSince": 1800001500000,
+          "remainingMs": 1500000,
+          "activeMs": 0
+        },
+        "record": {
+          "sessionId": "20270115T080000Z-abcdefgh",
+          "fields": {
+            "schemaVersion": 1,
+            "phase": "focus",
+            "plannedMinutes": 25,
+            "startedAt": 1800000000000,
+            "endedAt": 1800001500000,
+            "activeMs": 1500000,
+            "outcome": "completed"
+          }
+        },
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.startedAt",
+          "current.runningSince"
+        ]
+      }
+    }
+  ]
+}
