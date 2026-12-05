@@ -65,6 +65,7 @@ class FocusPolicyTest {
         assertEquals(FocusRetry.REPAIR_RECORDS, focusRetry(attempt, old, attempt.now, 0, false, true, false, true))
         assertEquals(FocusRetry.WAIT_FOR_BOUNDARY, focusRetry(attempt, old, attempt.now, 1, false, true, true, false, true))
         assertEquals(FocusRetry.STOP, focusRetry(attempt, old, attempt.now, 2, true, true))
+        assertEquals(FocusRetry.STOP, focusRetry(attempt, old + ("rev" to number(2)), attempt.now, 2, true))
         assertEquals(FocusRetry.STOP, focusRetry(attempt, old, attempt.now, 4, false))
         assertEquals(FocusRetry.STOP, focusRetry(attempt, old, attempt.now, 0, false, cleaning = true))
         assertEquals(FocusRetry.STOP, focusRetry(attempt, focus, start, 0, false))

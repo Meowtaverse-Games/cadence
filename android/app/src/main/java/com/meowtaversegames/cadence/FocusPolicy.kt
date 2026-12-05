@@ -55,14 +55,14 @@ data class FocusAttempt(val before: FocusFields?, val now: Long, val startId: St
 fun focusRetry(attempt: FocusAttempt, fresh: FocusFields?, now: Long, retries: Int, waited: Boolean,
     recordsChecked: Boolean = false, oldRecordExists: Boolean = false, newRecordExists: Boolean = false,
     alreadySkippedRecord: Boolean = false, cleaning: Boolean = false): FocusRetry {
-    if (cleaning || retries >= 4 || !canStartFocus(true, fresh, now)) return FocusRetry.STOP
+    if (cleaning || waited || retries >= 4 || !canStartFocus(true, fresh, now)) return FocusRetry.STOP
     if ((attempt.before?.focusLong("rev") ?: 0) != (fresh?.focusLong("rev") ?: 0)) return FocusRetry.RELOAD
     if (!recordsChecked) return FocusRetry.CHECK_RECORDS
     if ((oldRecordExists && !alreadySkippedRecord) || newRecordExists) return FocusRetry.REPAIR_RECORDS
     val ends = Focus.assess(attempt.before, attempt.now).endsAt
     val nearEnd = ends != null && java.math.BigInteger.valueOf(ends)
         .subtract(java.math.BigInteger.valueOf(attempt.now)).abs() <= java.math.BigInteger.valueOf(5_000)
-    if (!waited && attempt.before?.focusText("status") == "running" && nearEnd) return FocusRetry.WAIT_FOR_BOUNDARY
+    if (attempt.before?.focusText("status") == "running" && nearEnd) return FocusRetry.WAIT_FOR_BOUNDARY
     return FocusRetry.STOP
 }
 
