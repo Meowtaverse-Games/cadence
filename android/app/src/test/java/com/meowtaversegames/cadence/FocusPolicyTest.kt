@@ -48,7 +48,7 @@ class FocusPolicyTest {
         assertEquals("集中を外しました · ${clockText(at(61_000))} まで", focusStatusText(paused(), start + 60_000))
         val combined = combinedFocusStatus(BlockingDecision(true, at(2_000_000), at(2_000_000)), paused(), at(60_000))!!
         assertTrue(combined.contains("集中を外しました · ${clockText(at(61_000))} まで"))
-        assertTrue(combined.contains("${clockText(at(2_000_000))} まで（時間割を含む）"))
+        assertTrue(combined.startsWith("集中の時間 · ${clockText(at(2_000_000))} まで（時間割を含む）"))
         assertNull(focusStatusText(focus, start + 1_500_000))
     }
     @Test fun ceilingSchedulesEntryEvenWithoutService() {

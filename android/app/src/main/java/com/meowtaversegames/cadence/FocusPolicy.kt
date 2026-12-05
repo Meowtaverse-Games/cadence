@@ -45,7 +45,7 @@ fun focusStatusText(fields: FocusFields?, now: Long): String? {
 fun combinedFocusStatus(timetable: BlockingDecision, fields: FocusFields?, now: Instant): String? {
     val manual = focusStatusText(fields, now.toEpochMilli()) ?: return null
     val combined = combineFocus(timetable, fields, now, false)
-    return if (timetable.end != null) "$manual\n集中の時間 · ${clockText(combined.end!!)} まで（時間割を含む）" else manual
+    return if (timetable.end != null) "集中の時間 · ${clockText(combined.end!!)} まで（時間割を含む）\n$manual" else manual
 }
 
 enum class FocusRetry { STOP, RELOAD, CHECK_RECORDS, REPAIR_RECORDS, WAIT_FOR_BOUNDARY }
