@@ -1,0 +1,51 @@
+{
+  "name": "pause-break",
+  "description": "休憩の一時停止には releasedAt を付けない。",
+  "kind": "operations",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "break",
+    "source": "api",
+    "updatedAt": 1800000000000,
+    "status": "running",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 25,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000,
+    "activeMs": 0
+  },
+  "steps": [
+    {
+      "now": 1800000300000,
+      "source": "api",
+      "operation": {
+        "type": "pause"
+      },
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 2,
+          "phase": "break",
+          "source": "api",
+          "updatedAt": 1800000300000,
+          "status": "paused",
+          "sessionId": "20270115T080000Z-abcdefgh",
+          "plannedMinutes": 25,
+          "startedAt": 1800000000000,
+          "runningSince": 1800000000000,
+          "remainingMs": 1500000,
+          "activeMs": 0,
+          "pausedAt": 1800000300000
+        },
+        "record": null,
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.pausedAt"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "operation-invalid-document",
+  "description": "不正な文書への操作は拒否する。",
+  "kind": "operations",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000000000,
+    "status": "running",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 0,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000,
+    "activeMs": 0
+  },
+  "steps": [
+    {
+      "now": 1800000000000,
+      "source": "api",
+      "operation": {
+        "type": "end"
+      },
+      "expected": {
+        "applied": false,
+        "reason": "invalid_document"
+      }
+    }
+  ]
+}

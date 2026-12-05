@@ -1,0 +1,9 @@
+{
+  "name": "id-8",
+  "description": "ID は先頭が英数字で長さ8〜64、残りは英数字・_・-のみ。",
+  "kind": "id",
+  "sessionId": "aaaaaaaa",
+  "expected": {
+    "valid": true
+  }
+}

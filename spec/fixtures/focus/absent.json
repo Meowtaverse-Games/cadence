@@ -1,0 +1,16 @@
+{
+  "name": "absent",
+  "description": "文書が無ければ状態はなしで、ブロックも境目もない。",
+  "kind": "assessment",
+  "current": null,
+  "now": 1800000000000,
+  "expected": {
+    "valid": true,
+    "state": "none",
+    "endsAt": null,
+    "pausedRemainingMs": null,
+    "pausedActiveMs": null,
+    "blocked": false,
+    "nextBoundary": null
+  }
+}

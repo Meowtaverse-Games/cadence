@@ -1,0 +1,29 @@
+{
+  "name": "block-241m-14460000",
+  "description": "集中の終わりまで241分以下のときだけ集中によるブロックを許す。",
+  "kind": "assessment",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000000000,
+    "status": "running",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 240,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000060000,
+    "remainingMs": 14400000,
+    "activeMs": 0
+  },
+  "now": 1800000000000,
+  "expected": {
+    "valid": true,
+    "state": "running",
+    "endsAt": 1800014460000,
+    "pausedRemainingMs": null,
+    "pausedActiveMs": null,
+    "blocked": true,
+    "nextBoundary": 1800014460000
+  }
+}

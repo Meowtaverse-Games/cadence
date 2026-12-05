@@ -1,0 +1,53 @@
+{
+  "name": "pause-focus-windows",
+  "description": "呼び出し側の source を次の文書に写す。",
+  "kind": "operations",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000000000,
+    "status": "running",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 25,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000,
+    "activeMs": 0
+  },
+  "steps": [
+    {
+      "now": 1800000300000,
+      "source": "windows",
+      "operation": {
+        "type": "pause"
+      },
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 2,
+          "phase": "focus",
+          "source": "windows",
+          "updatedAt": 1800000300000,
+          "status": "paused",
+          "sessionId": "20270115T080000Z-abcdefgh",
+          "plannedMinutes": 25,
+          "startedAt": 1800000000000,
+          "runningSince": 1800000000000,
+          "remainingMs": 1500000,
+          "activeMs": 0,
+          "pausedAt": 1800000300000,
+          "releasedAt": 1800000300000
+        },
+        "record": null,
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.pausedAt",
+          "current.releasedAt"
+        ]
+      }
+    }
+  ]
+}

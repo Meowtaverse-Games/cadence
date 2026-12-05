@@ -1,0 +1,53 @@
+{
+  "name": "resume-clock-split",
+  "description": "書き手の時計と書き込み時刻を分離し、サーバー時刻欄だけを書き込み時刻で具体化する。",
+  "kind": "operations",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 2,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000300000,
+    "status": "paused",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 25,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000,
+    "activeMs": 0,
+    "pausedAt": 1800000300000,
+    "releasedAt": 1800000300000
+  },
+  "steps": [
+    {
+      "now": 1800000600000,
+      "source": "api",
+      "operation": {
+        "type": "resume"
+      },
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 3,
+          "phase": "focus",
+          "source": "api",
+          "updatedAt": 1800000601000,
+          "status": "running",
+          "sessionId": "20270115T080000Z-abcdefgh",
+          "plannedMinutes": 25,
+          "startedAt": 1800000000000,
+          "runningSince": 1800000601000,
+          "remainingMs": 1200000,
+          "activeMs": 300000
+        },
+        "record": null,
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.runningSince"
+        ]
+      },
+      "writeAt": 1800000601000
+    }
+  ]
+}

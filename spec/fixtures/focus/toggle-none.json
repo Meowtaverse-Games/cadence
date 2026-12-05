@@ -1,0 +1,39 @@
+{
+  "name": "toggle-none",
+  "description": "切り替えは、なし・未片付けなら集中25分、進行中なら一時停止、一時停止中なら再開。",
+  "kind": "operations",
+  "current": null,
+  "steps": [
+    {
+      "now": 1800000000000,
+      "source": "api",
+      "operation": {
+        "type": "toggle",
+        "sessionId": "20270115T090000Z-12345678"
+      },
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 1,
+          "phase": "focus",
+          "source": "api",
+          "updatedAt": 1800000000000,
+          "status": "running",
+          "sessionId": "20270115T090000Z-12345678",
+          "plannedMinutes": 25,
+          "startedAt": 1800000000000,
+          "runningSince": 1800000000000,
+          "remainingMs": 1500000,
+          "activeMs": 0
+        },
+        "record": null,
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.startedAt",
+          "current.runningSince"
+        ]
+      }
+    }
+  ]
+}

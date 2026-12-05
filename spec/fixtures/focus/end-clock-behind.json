@@ -1,0 +1,57 @@
+{
+  "name": "end-clock-behind",
+  "description": "書き手がまだ進行中と見た場合はサーバーの終了後でも猶予付きで終える。",
+  "kind": "operations",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000000000,
+    "status": "running",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 25,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000,
+    "activeMs": 0
+  },
+  "steps": [
+    {
+      "now": 1800001499000,
+      "source": "api",
+      "operation": {
+        "type": "end"
+      },
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 2,
+          "phase": "none",
+          "source": "api",
+          "updatedAt": 1800001501000,
+          "releasedAt": 1800001501000
+        },
+        "record": {
+          "sessionId": "20270115T080000Z-abcdefgh",
+          "fields": {
+            "schemaVersion": 1,
+            "phase": "focus",
+            "plannedMinutes": 25,
+            "startedAt": 1800000000000,
+            "endedAt": 1800001501000,
+            "activeMs": 1499000,
+            "outcome": "stopped"
+          }
+        },
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.releasedAt",
+          "record.endedAt"
+        ]
+      },
+      "writeAt": 1800001501000
+    }
+  ]
+}

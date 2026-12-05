@@ -1,0 +1,175 @@
+{
+  "name": "pause-resume-twice",
+  "description": "30万msと20万msの進行だけを累計に移す。合計50万msの停止時間は記録の activeMs に足さない。",
+  "kind": "operations",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000000000,
+    "status": "running",
+    "sessionId": "20270115T080000Z-abcdefgh",
+    "plannedMinutes": 25,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000,
+    "activeMs": 0
+  },
+  "steps": [
+    {
+      "now": 1800000300000,
+      "operation": {
+        "type": "pause"
+      },
+      "source": "api",
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 2,
+          "phase": "focus",
+          "source": "api",
+          "updatedAt": 1800000300000,
+          "status": "paused",
+          "sessionId": "20270115T080000Z-abcdefgh",
+          "plannedMinutes": 25,
+          "startedAt": 1800000000000,
+          "runningSince": 1800000000000,
+          "remainingMs": 1500000,
+          "activeMs": 0,
+          "pausedAt": 1800000300000,
+          "releasedAt": 1800000300000
+        },
+        "record": null,
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.pausedAt",
+          "current.releasedAt"
+        ]
+      }
+    },
+    {
+      "now": 1800000600000,
+      "operation": {
+        "type": "resume"
+      },
+      "source": "api",
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 3,
+          "phase": "focus",
+          "source": "api",
+          "updatedAt": 1800000600000,
+          "status": "running",
+          "sessionId": "20270115T080000Z-abcdefgh",
+          "plannedMinutes": 25,
+          "startedAt": 1800000000000,
+          "runningSince": 1800000600000,
+          "remainingMs": 1200000,
+          "activeMs": 300000
+        },
+        "record": null,
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.runningSince"
+        ]
+      }
+    },
+    {
+      "now": 1800000800000,
+      "operation": {
+        "type": "pause"
+      },
+      "source": "api",
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 4,
+          "phase": "focus",
+          "source": "api",
+          "updatedAt": 1800000800000,
+          "status": "paused",
+          "sessionId": "20270115T080000Z-abcdefgh",
+          "plannedMinutes": 25,
+          "startedAt": 1800000000000,
+          "runningSince": 1800000600000,
+          "remainingMs": 1200000,
+          "activeMs": 300000,
+          "pausedAt": 1800000800000,
+          "releasedAt": 1800000800000
+        },
+        "record": null,
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.pausedAt",
+          "current.releasedAt"
+        ]
+      }
+    },
+    {
+      "now": 1800001000000,
+      "operation": {
+        "type": "resume"
+      },
+      "source": "api",
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 5,
+          "phase": "focus",
+          "source": "api",
+          "updatedAt": 1800001000000,
+          "status": "running",
+          "sessionId": "20270115T080000Z-abcdefgh",
+          "plannedMinutes": 25,
+          "startedAt": 1800000000000,
+          "runningSince": 1800001000000,
+          "remainingMs": 1000000,
+          "activeMs": 500000
+        },
+        "record": null,
+        "serverTimeFields": [
+          "current.updatedAt",
+          "current.runningSince"
+        ]
+      }
+    },
+    {
+      "now": 1800002000000,
+      "operation": {
+        "type": "clean"
+      },
+      "source": "api",
+      "expected": {
+        "applied": true,
+        "current": {
+          "schemaVersion": 1,
+          "rev": 6,
+          "phase": "none",
+          "source": "api",
+          "updatedAt": 1800002000000
+        },
+        "record": {
+          "sessionId": "20270115T080000Z-abcdefgh",
+          "fields": {
+            "schemaVersion": 1,
+            "phase": "focus",
+            "plannedMinutes": 25,
+            "startedAt": 1800000000000,
+            "endedAt": 1800002000000,
+            "activeMs": 1500000,
+            "outcome": "completed"
+          }
+        },
+        "serverTimeFields": [
+          "current.updatedAt"
+        ]
+      }
+    }
+  ]
+}
