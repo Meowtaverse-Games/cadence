@@ -6,7 +6,7 @@
     "node": "24.x"
   },
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-cadence \"node --test test/*.test.mjs\""
+    "test": "firebase emulators:exec --only firestore --project demo-cadence \"node --test --test-concurrency=1 test/*.test.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
