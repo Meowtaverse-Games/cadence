@@ -24,6 +24,9 @@ tasks.test {
     val fixtures = rootProject.layout.projectDirectory.dir("../spec/fixtures")
     inputs.dir(fixtures)
     systemProperty("cadence.fixtures", fixtures.asFile.absolutePath)
+    val focusFixtures = rootProject.layout.projectDirectory.dir("../spec/fixtures/focus")
+    inputs.dir(focusFixtures)
+    systemProperty("cadence.focusFixtures", focusFixtures.asFile.absolutePath)
     testLogging {
         events("passed", "skipped", "failed")
     }
