@@ -328,16 +328,49 @@ test('replace paused interval atomically, without releasedAt', async () => {
   await assertSucceeds(commit(c, start({ rev: 2, sessionId: 'session02' }),
     record(p, { endedAt: p.pausedAt, activeMs: 120000 })));
 });
-for (const shape of ['none', 'paused']) {
-  test('reject missing or extra keys in ' + shape, async () => {
-    const data = shape === 'none' ? { ...none(), updatedAt: ts(0) }
-      : stored({ status: 'paused', pausedAt: ts(Date.now() - 120000) });
-    for (const key of [...Object.keys(data), 'extra']) {
-      const c = context(), invalid = { ...data };
-      if (key === 'extra') invalid.extra = true;
-      else delete invalid[key];
-      await seed(c, invalid);
-      await assertFails(commit(c, none(2)));
-    }
-  });
+function previousShapeCase(shape) {
+  const since = Date.now() - 300000;
+  const data = shape === 'none' ? { ...none(), updatedAt: ts(0) }
+    : stored({ status: 'paused', startedAt: ts(since), runningSince: ts(since),
+      pausedAt: ts(since + 120000) });
+  const previousRecord = shape === 'none' ? undefined
+    : record(data, { endedAt: data.pausedAt, activeMs: 120000 });
+  return { data, previousRecord };
 }
+for (const shape of ['none', 'paused']) {
+  // These fields are also read by revision/release/record checks. Missing them cannot
+  // isolate focusShape(p), so keep their rejection coverage separate below.
+  const transitionInputs = shape === 'none' ? ['rev', 'phase'] : ['rev', 'status', 'sessionId'];
+  const shapeKeys = Object.keys(previousShapeCase(shape).data).filter(key => !transitionInputs.includes(key));
+  test('valid previous shape permits departure from ' + shape, async () => {
+    const c = context(), { data, previousRecord } = previousShapeCase(shape);
+    await seed(c, data);
+    await assertSucceeds(commit(c, none(2), previousRecord));
+  });
+  for (const key of [...shapeKeys, 'extra']) {
+    test('reject previous shape ' + shape + ': ' + key, async () => {
+      const c = context(), { data, previousRecord } = previousShapeCase(shape);
+      if (key === 'extra') data.extra = true;
+      else delete data[key];
+      await seed(c, data);
+      // Use the valid original interval's record, independent of the malformed snapshot.
+      await assertFails(commit(c, none(2), previousRecord));
+    });
+  }
+  for (const key of transitionInputs) {
+    test('reject missing transition inputs ' + shape + ': ' + key, async () => {
+      const c = context(), { data, previousRecord } = previousShapeCase(shape);
+      delete data[key];
+      await seed(c, data);
+      await assertFails(commit(c, none(2), previousRecord));
+    });
+  }
+}
+test('pausing break drops an old releasedAt rather than retaining it', async () => {
+  const c = context(), p = stored({ phase: 'break', releasedAt: ts(Date.now() - 300000) });
+  await seed(c, p);
+  const n = paused(p, { releasedAt: p.releasedAt });
+  await assertFails(commit(c, n));
+  delete n.releasedAt;
+  await assertSucceeds(commit(c, n));
+});
