@@ -1,0 +1,23 @@
+{
+  "name": "grace-60001",
+  "description": "猶予の終わりちょうどでブロックが外れる。",
+  "kind": "assessment",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "none",
+    "source": "api",
+    "updatedAt": 1800000000000,
+    "releasedAt": 1800000000000
+  },
+  "now": 1800000060001,
+  "expected": {
+    "valid": true,
+    "state": "none",
+    "endsAt": null,
+    "pausedRemainingMs": null,
+    "pausedActiveMs": null,
+    "blocked": false,
+    "nextBoundary": null
+  }
+}

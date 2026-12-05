@@ -1,0 +1,22 @@
+{
+  "name": "none",
+  "description": "none 文書は有効で区間を持たない。",
+  "kind": "assessment",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "none",
+    "source": "api",
+    "updatedAt": 1800000000000
+  },
+  "now": 1800000000000,
+  "expected": {
+    "valid": true,
+    "state": "none",
+    "endsAt": null,
+    "pausedRemainingMs": null,
+    "pausedActiveMs": null,
+    "blocked": false,
+    "nextBoundary": null
+  }
+}

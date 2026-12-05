@@ -1,0 +1,29 @@
+{
+  "name": "document-id-7",
+  "description": "文書のIDにも同じ長さ・文字の制限を適用する。",
+  "kind": "assessment",
+  "current": {
+    "schemaVersion": 1,
+    "rev": 1,
+    "phase": "focus",
+    "source": "api",
+    "updatedAt": 1800000000000,
+    "status": "running",
+    "sessionId": "aaaaaaa",
+    "plannedMinutes": 25,
+    "startedAt": 1800000000000,
+    "runningSince": 1800000000000,
+    "remainingMs": 1500000,
+    "activeMs": 0
+  },
+  "now": 1800000000000,
+  "expected": {
+    "valid": false,
+    "state": "none",
+    "endsAt": null,
+    "pausedRemainingMs": null,
+    "pausedActiveMs": null,
+    "blocked": false,
+    "nextBoundary": null
+  }
+}

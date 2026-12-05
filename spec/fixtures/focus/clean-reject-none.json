@@ -1,0 +1,19 @@
+{
+  "name": "clean-reject-none",
+  "description": "操作の前提となる実効の状態でないため変更しない。",
+  "kind": "operations",
+  "current": null,
+  "steps": [
+    {
+      "now": 1800000300000,
+      "source": "api",
+      "operation": {
+        "type": "clean"
+      },
+      "expected": {
+        "applied": false,
+        "reason": "not_applicable"
+      }
+    }
+  ]
+}
