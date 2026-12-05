@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var wallpaperObserver: WallpaperObserver
     private var query by mutableStateOf("")
     private var homeRequest by mutableIntStateOf(0)
+    private var focusMenu by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -111,7 +112,7 @@ class MainActivity : ComponentActivity() {
                     // while home is visible, and refreshes the clock exactly at the next minute.
                     while (true) {
                         val current = Instant.now()
-                        if (current.epochSecond / 60 != now.epochSecond / 60) now = current
+                        now = current
                         if (hasWindowFocus() && runtime.decision?.nextBoundary?.let { current >= it } == true) {
                             runtime.reconcile(ReconcileSource.VISIBLE_ACTIVITY)
                         }
@@ -121,6 +122,7 @@ class MainActivity : ComponentActivity() {
                 val blocked = runtime.decision?.end != null
                 val warnings = buildList {
                     runtime.sync.status.problem?.let { add(it) }
+                    runtime.focus.syncProblem?.let { add(it) }
                     runtime.permissionState.missing().forEach { add("${it.label}が必要です") }
                     if (runtime.startFailed) add("ブロックを始められませんでした")
                     if (runtime.launchFailed) add("ブロック画面を出せませんでした")
@@ -139,10 +141,11 @@ class MainActivity : ComponentActivity() {
                 val restingCount = restingAppCount(snapshot.apps, runtime.targets)
                 Box {
                     HomeScreen(
-                        HomePresentation(now, runtime.statusText(), warnings,
+                        HomePresentation(now, runtime.statusText(now), warnings,
                             runtime.decision?.end?.takeIf { restingCount > 0 }?.let {
                                 "$restingCount 個のアプリを ${clockText(it)} まで休ませています"
-                            }, notificationsMissing = !runtime.permissionState.notifications),
+                            }, notificationsMissing = !runtime.permissionState.notifications,
+                            onFocusMenu = { focusMenu = true }, focusProblem = runtime.focus.writeProblem),
                         visibleSnapshot, favorites, snapshot.installedIds, snapshot.failed,
                         runtime.targets, protectedPackages, runtime.readFailed,
                         homeRequest, ::launchApp, ::saveFavorites, ::toggleTarget, ::showAppInfo,
@@ -169,6 +172,9 @@ class MainActivity : ComponentActivity() {
                         AppLimitNotice(notice, appLimitsController.body(notice.session), noticeActive, ::dismissLimitNotice)
                     }
                 }
+                if (focusMenu) FocusStartMenu(runtime.sync.signedIn,
+                    canStartFocus(runtime.sync.signedIn, runtime.focus.current, now.toEpochMilli(), runtime.focus.writing),
+                    { phase, minutes -> runtime.focus.start(phase, minutes); focusMenu = false }, { focusMenu = false })
                 if (widgets.picker) WidgetPicker(runtime.targets, blocked, widgets.pending == null, widgets::add, { widgets.picker = false })
                 error?.let { message ->
                     HomeDialogTheme {

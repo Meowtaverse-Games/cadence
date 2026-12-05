@@ -33,7 +33,7 @@ object BlockingNotifications {
         }.joinToString("\n")
         val end = runtime.decision?.end
         val title = if (runtime.startFailed) "ブロックを始められませんでした"
-            else if (end != null) "集中の時間です · ${clockText(end)} まで" else "設定を読み込めません"
+            else if (end != null) runtime.statusText() else "設定を読み込めません"
         return Content(title, warnings)
     }
 

@@ -22,7 +22,9 @@ internal fun clockText(time: Instant): String = DateTimeFormatter.ofPattern("HH:
 /** All entry points run on the process main thread; the service never recursively starts itself. */
 class BlockingRuntime private constructor(private val context: Context) {
     val store = LocalStore(context)
-    val sync by lazy { FirebaseSync(context, store, ::changed) }
+    val focus = FocusSync(context, store, ::focusChanged)
+    val sync by lazy { FirebaseSync(context, store, focus, ::changed) }
+    private var timetableDecision = BlockingDecision(false, null, null)
     var decision by mutableStateOf<BlockingDecision?>(null)
         private set
     var targets by mutableStateOf<Set<String>>(emptySet())
@@ -60,7 +62,8 @@ class BlockingRuntime private constructor(private val context: Context) {
         val intervals = cached.value.timetable?.let {
             TimetableExpander.expand(it, now, now.plusSeconds(14 * 86_400L))
         }.orEmpty()
-        val next = decideBlocking(now, intervals, targets)
+        timetableDecision = decideBlocking(now, intervals, targets)
+        val next = combineFocus(timetableDecision, focus.current, now, targets.isNotEmpty())
         decision = next
         when (serviceAction(next.runService, source, servicePhase)) {
             ServiceAction.STOP -> {
@@ -152,7 +155,18 @@ class BlockingRuntime private constructor(private val context: Context) {
 
     fun changed() = reconcile(ReconcileSource.DATA_CHANGED)
 
-    fun statusText(): String {
+    private fun focusChanged(before: com.meowtaversegames.cadence.core.focus.FocusFields?,
+        after: com.meowtaversegames.cadence.core.focus.FocusFields?) {
+        val now = Instant.now()
+        val intervals = store.readTimetable().value?.timetable?.let {
+            TimetableExpander.expand(it, now, now.plusSeconds(14 * 86_400L))
+        }.orEmpty()
+        val timetable = decideBlocking(now, intervals, targets)
+        if (focusNeedsReconcile(timetable, before, after, now, targets.isNotEmpty())) schedule(IMMEDIATE, now)
+    }
+
+    fun statusText(now: Instant = Instant.now()): String {
+        combinedFocusStatus(timetableDecision, focus.current, now)?.let { return it }
         val state = decision ?: return if (readFailed) "設定を読み込めません" else "時間割がありません"
         return when {
             state.end != null -> "集中の時間 · ${clockText(state.end)} まで"
@@ -162,7 +176,7 @@ class BlockingRuntime private constructor(private val context: Context) {
     }
 
     private fun pending(code: Int): PendingIntent = PendingIntent.getBroadcast(
-        context, code, Intent(context, BlockingReceiver::class.java).setAction(ALARM_ACTION),
+        context, code, Intent(context, BlockingReceiver::class.java).setAction(ALARM_ACTION).putExtra("focusBoundary", code == BOUNDARY),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -207,6 +221,8 @@ class BlockingReceiver : BroadcastReceiver() {
         }
         if (intent.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
                 Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) AppLimitController.get(context).reset()
-        BlockingRuntime.get(context).reconcile(source)
+        val runtime = BlockingRuntime.get(context)
+        runtime.reconcile(source)
+        if (source == ReconcileSource.ALARM && intent.getBooleanExtra("focusBoundary", false)) runtime.focus.cleanAtBoundary()
     }
 }

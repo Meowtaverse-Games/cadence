@@ -43,8 +43,7 @@ class BlockActivity : ComponentActivity() {
                 }
                 Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
                     verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("集中の時間です", style = MaterialTheme.typography.headlineLarge)
-                    runtime.decision?.end?.let { Text("${clockText(it)} まで") }
+                    Text(runtime.statusText(), style = MaterialTheme.typography.headlineLarge)
                     if (runtime.blockWindow.multiWindow) Text("分割画面を閉じてください")
                     Button(onClick = ::home) { Text("ホームへ") }
                 }
