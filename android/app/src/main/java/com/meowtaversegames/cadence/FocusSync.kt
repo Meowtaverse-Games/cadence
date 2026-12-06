@@ -30,10 +30,9 @@ class FocusSync(private val context: Context, private val store: LocalStore,
     private val changed: (FocusFields?, FocusFields?) -> Unit) {
     var current by mutableStateOf(store.focus.current)
         private set
-    var writing by mutableStateOf(false)
-        private set
-    var writeProblem by mutableStateOf<String?>(null)
-        private set
+    private var writeState by mutableStateOf(FocusWriteState())
+    val writing: Boolean get() = writeState.writing
+    val writeProblem: String? get() = writeState.problem
     var syncProblem by mutableStateOf<String?>(null)
         private set
     private var auth: FirebaseAuth? = null
@@ -81,7 +80,7 @@ class FocusSync(private val context: Context, private val store: LocalStore,
             accountGeneration.incrementAndGet()
             lastCleanup = null
             refreshJob?.cancel(); writeJob?.cancel(); errorJob?.cancel()
-            writing = false; writeProblem = null
+            writeState = FocusWriteState()
         }
         controller.accountChanged(next)
     }
@@ -121,9 +120,15 @@ class FocusSync(private val context: Context, private val store: LocalStore,
         val ticket = controller.readTicket() ?: return
         if (!canStartFocus(auth?.currentUser != null, current, System.currentTimeMillis(), writing)) return
         if ((phase to minutes) !in setOf("focus" to 25, "focus" to 50, "break" to 5, "break" to 10)) return
-        writing = true; writeProblem = null; errorJob?.cancel()
+        writeState = FocusWriteState(writing = true); errorJob?.cancel()
         writeJob = scope.launch {
-            try { write(ticket, phase, minutes) }
+            try {
+                val result = awaitFocusStart { write(ticket, phase, minutes) }
+                if (controller.accepts(ticket)) {
+                    writeState = result
+                    if (result.problem != null) clearWriteProblemLater()
+                }
+            }
             catch (cancel: CancellationException) { throw cancel }
             catch (error: Exception) {
                 if (controller.accepts(ticket)) {
@@ -134,12 +139,16 @@ class FocusSync(private val context: Context, private val store: LocalStore,
                         is FocusReadTimeout -> "DEADLINE_EXCEEDED"
                         else -> null
                     }
-                    writeProblem = focusWriteFailure(code)
+                    writeState = FocusWriteState(problem = focusWriteFailure(code))
                     store.log("focus_write_failed")
-                    errorJob = scope.launch { delay(8_000); writeProblem = null }
+                    clearWriteProblemLater()
                 }
-            } finally { if (controller.accepts(ticket)) writing = false }
+            } finally { if (controller.accepts(ticket)) writeState = writeState.copy(writing = false) }
         }
+    }
+
+    private fun clearWriteProblemLater() {
+        errorJob = scope.launch { delay(8_000); writeState = writeState.copy(problem = null) }
     }
 
     private suspend fun write(ticket: FocusListenerController.ReadTicket, phase: String, minutes: Int) {
@@ -187,11 +196,17 @@ class FocusSync(private val context: Context, private val store: LocalStore,
 
     private suspend fun retryRead(ticket: FocusListenerController.ReadTicket): FocusFields? {
         checkAccount(ticket)
-        return try { readServer(ticket.uid) } catch (_: TimeoutCancellationException) { throw FocusReadTimeout() }
+        return try { readServer(ticket.uid) } catch (_: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive() // Preserve the outer 15-second deadline / account cancellation.
+            throw FocusReadTimeout()
+        }
     }
     private suspend fun retryRecord(ticket: FocusListenerController.ReadTicket, id: String?): Boolean {
         checkAccount(ticket)
-        return try { recordExists(ticket.uid, id) } catch (_: TimeoutCancellationException) { throw FocusReadTimeout() }
+        return try { recordExists(ticket.uid, id) } catch (_: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive() // Preserve the outer 15-second deadline / account cancellation.
+            throw FocusReadTimeout()
+        }
     }
     private fun checkAccount(ticket: FocusListenerController.ReadTicket) {
         if (!controller.accepts(ticket)) throw FocusWriteRejected("UNAUTHENTICATED")
@@ -233,12 +248,12 @@ class FocusSync(private val context: Context, private val store: LocalStore,
         val key = current?.focusText("sessionId") to current?.focusLong("rev")
         if (lastCleanup == key) return
         lastCleanup = key
-        writing = true
+        writeState = writeState.copy(writing = true)
         writeJob = scope.launch {
             try { transaction(ticket, FocusOperation.Clean, null, AtomicReference()) }
             catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { store.log("focus_cleanup_failed") }
-            finally { if (controller.accepts(ticket)) writing = false }
+            finally { if (controller.accepts(ticket)) writeState = writeState.copy(writing = false) }
         }
     }
 

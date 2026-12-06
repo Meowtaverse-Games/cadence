@@ -60,7 +60,8 @@ class FocusListenerController(
         cancelRetry?.invoke(); cancelRetry = null
         val token = ++listenerGeneration
         val removeNew = listen(uid, FocusCallbacks({ fields, fromCache ->
-            if (token == listenerGeneration && !closed && currentAccount() == uid) {
+            if (token == listenerGeneration && !closed && currentAccount() == uid &&
+                !(fromCache && fields == null)) {
                 if (!fromCache) { failures = 0; problem(null) }
                 snapshotVersion++
                 accept(fields)

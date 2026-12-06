@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
                     // while home is visible, and refreshes the clock exactly at the next minute.
                     while (true) {
                         val current = Instant.now()
-                        now = current
+                        if (current.epochSecond / 60 != now.epochSecond / 60) now = current
                         if (hasWindowFocus() && runtime.decision?.nextBoundary?.let { current >= it } == true) {
                             runtime.reconcile(ReconcileSource.VISIBLE_ACTIVITY)
                         }
@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity() {
                 val restingCount = restingAppCount(snapshot.apps, runtime.targets)
                 Box {
                     HomeScreen(
-                        HomePresentation(now, runtime.statusText(now), warnings,
+                        HomePresentation(now, runtime.statusText(), warnings,
                             runtime.decision?.end?.takeIf { restingCount > 0 }?.let {
                                 "$restingCount 個のアプリを ${clockText(it)} まで休ませています"
                             }, notificationsMissing = !runtime.permissionState.notifications,
@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 if (focusMenu) FocusStartMenu(runtime.sync.signedIn,
-                    canStartFocus(runtime.sync.signedIn, runtime.focus.current, now.toEpochMilli(), runtime.focus.writing),
+                    canStartFocus(runtime.sync.signedIn, runtime.focus.current, System.currentTimeMillis(), runtime.focus.writing),
                     { phase, minutes -> runtime.focus.start(phase, minutes); focusMenu = false }, { focusMenu = false })
                 if (widgets.picker) WidgetPicker(runtime.targets, blocked, widgets.pending == null, widgets::add, { widgets.picker = false })
                 error?.let { message ->

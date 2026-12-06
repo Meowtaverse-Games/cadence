@@ -373,6 +373,7 @@ internal fun HomeHeader(presentation: HomePresentation, onSettings: () -> Unit, 
                 .semantics { contentDescription = "$date、カレンダーを開く" })
             Text(presentation.status, Modifier.weight(1f).heightIn(min = 48.dp).combinedClickable(
                 onClick = presentation.onFocusMenu, onClickLabel = "手動の集中"),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall)
         } else {
         Text(time, Modifier.combinedClickable(onClick = onOpenClock, onLongClick = { menu = true },

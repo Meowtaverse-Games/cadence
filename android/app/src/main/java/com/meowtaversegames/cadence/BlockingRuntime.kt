@@ -165,6 +165,8 @@ class BlockingRuntime private constructor(private val context: Context) {
         if (focusNeedsReconcile(timetable, before, after, now, targets.isNotEmpty())) schedule(IMMEDIATE, now)
     }
 
+    fun blockingText(): BlockingText = blockingText(decision?.end, focus.current, Instant.now())
+
     fun statusText(now: Instant = Instant.now()): String {
         combinedFocusStatus(timetableDecision, focus.current, now)?.let { return it }
         val state = decision ?: return if (readFailed) "設定を読み込めません" else "時間割がありません"

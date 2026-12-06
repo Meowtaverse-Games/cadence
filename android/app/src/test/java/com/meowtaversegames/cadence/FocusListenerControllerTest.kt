@@ -32,6 +32,25 @@ class FocusListenerControllerTest {
         h.controller.resume()
         assertEquals(1, h.listeners.size)
     }
+    @Test fun cachedMissingDoesNotErasePersistentIntervalOrSupersedeServerRead() {
+        var disk = FocusJson.encode(syntheticFocus())
+        val cache = FocusCache({ disk }, { disk = it }, {})
+        var callbacks: FocusCallbacks? = null
+        val controller = FocusListenerController({ "synthetic-user" }, { _, cb ->
+            callbacks = cb
+            val remove: () -> Unit = {}
+            remove
+        }, { _, _ -> {} }, { cache.accept(it, 1_800_000_001_000L) }, {})
+        controller.accountChanged("synthetic-user")
+        val ticket = controller.readTicket()!!
+        callbacks!!.snapshot(null, true)
+        assertEquals(syntheticFocus(), cache.current)
+        assertEquals(syntheticFocus(), FocusCache({ disk }, {}, {}).current)
+        controller.serverResult(ticket, null)
+        assertNull(cache.current)
+        assertEquals("null", disk)
+    }
+
     @Test fun signOutRejectsLateSnapshotsReadsErrorsAndRetryTimers() {
         val h = Harness()
         val ticket = h.controller.readTicket()!!

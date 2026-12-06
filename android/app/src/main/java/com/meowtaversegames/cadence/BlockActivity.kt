@@ -43,7 +43,9 @@ class BlockActivity : ComponentActivity() {
                 }
                 Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
                     verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(runtime.statusText(), style = MaterialTheme.typography.headlineLarge)
+                    val text = runtime.blockingText()
+                    Text(text.screenTitle, style = MaterialTheme.typography.headlineLarge)
+                    text.screenDeadline?.let { Text(it) }
                     if (runtime.blockWindow.multiWindow) Text("分割画面を閉じてください")
                     Button(onClick = ::home) { Text("ホームへ") }
                 }
