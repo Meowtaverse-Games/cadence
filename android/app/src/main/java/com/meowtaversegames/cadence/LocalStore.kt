@@ -25,6 +25,7 @@ class LocalStore(context: Context) {
         read("app-limit-delivery.json")?.let(AppLimitDeliveryJson::decode)
     } catch (_: Exception) { log("app_limit_delivery_read_failed"); null }
     fun saveAppLimitDelivery(value: AppLimitDelivery?) = write("app-limit-delivery.json", AppLimitDeliveryJson.encode(value))
+    val focus = FocusCache({ read("focus-current.json") }, { write("focus-current.json", it) }, ::log)
     private val timetable = LastGoodValue<CachedTimetable>()
     private val targets = LastGoodValue<Set<String>>()
 

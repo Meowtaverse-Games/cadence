@@ -30,7 +30,7 @@ class CadenceApplication : Application() {
 }
 
 /** Owned by BlockingRuntime for the process lifetime. All callbacks/effects run on the main thread. */
-class FirebaseSync(private val context: Context, store: LocalStore, changed: () -> Unit) {
+class FirebaseSync(private val context: Context, store: LocalStore, private val focus: FocusSync, changed: () -> Unit) {
     private val log = store::log
     private val session = SyncSession(store.readLastSync(), { store.readTimetable().value?.content },
         store::saveTimetable, changed, store::saveLastSync, log)
@@ -97,6 +97,7 @@ class FirebaseSync(private val context: Context, store: LocalStore, changed: () 
         }
         auth = clients.first
         firestore = clients.second
+        focus.initialize(clients.first, clients.second)
         configured = true
         auth?.addAuthStateListener(authListener)
     }
@@ -106,18 +107,21 @@ class FirebaseSync(private val context: Context, store: LocalStore, changed: () 
         signedIn = user != null
         email = user?.email
         controller.accountChanged(user?.uid)
+        focus.accountChanged(user?.uid)
     }
 
     fun foreground() {
         if (!configured) return
         authenticationChanged()
         controller.resume()
+        focus.foreground()
     }
 
     /** Process death removes Handler work; explicit shutdown also invalidates queued callbacks. */
     fun close() {
         ++signInAttempt
         controller.close()
+        focus.close()
         auth?.removeAuthStateListener(authListener)
     }
 
@@ -159,6 +163,7 @@ class FirebaseSync(private val context: Context, store: LocalStore, changed: () 
     fun signOut() {
         ++signInAttempt
         controller.accountChanged(null)
+        focus.accountChanged(null)
         signedIn = false
         email = null
         signingIn = false

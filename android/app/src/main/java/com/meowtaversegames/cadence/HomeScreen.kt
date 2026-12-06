@@ -68,6 +68,8 @@ data class HomePresentation(
     val warnings: List<String> = emptyList(),
     val resting: String? = null,
     val notificationsMissing: Boolean = false,
+    val onFocusMenu: () -> Unit = {},
+    val focusProblem: String? = null,
 )
 
 @Composable
@@ -369,7 +371,9 @@ internal fun HomeHeader(presentation: HomePresentation, onSettings: () -> Unit, 
             Text("· ${localTime.monthValue}/${localTime.dayOfMonth} ·", Modifier.heightIn(min = 48.dp).wrapContentHeight()
                 .combinedClickable(onClick = onOpenCalendar, onLongClick = { menu = true }, onLongClickLabel = "ウィジェットを追加")
                 .semantics { contentDescription = "$date、カレンダーを開く" })
-            Text(presentation.status, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(presentation.status, Modifier.weight(1f).heightIn(min = 48.dp).combinedClickable(
+                onClick = presentation.onFocusMenu, onClickLabel = "手動の集中"),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall)
         } else {
         Text(time, Modifier.combinedClickable(onClick = onOpenClock, onLongClick = { menu = true },
@@ -379,11 +383,15 @@ internal fun HomeHeader(presentation: HomePresentation, onSettings: () -> Unit, 
         Text(date, Modifier.combinedClickable(
             onClick = onOpenCalendar, onLongClick = { menu = true }, onLongClickLabel = "ウィジェットを追加")
             .heightIn(min = 48.dp).wrapContentHeight().semantics(mergeDescendants = true) { contentDescription = "$date、カレンダーを開く" })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).combinedClickable(
+            onClick = presentation.onFocusMenu, onClickLabel = "手動の集中"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).background(colors.accent, CircleShape))
             Text(presentation.status, style = MaterialTheme.typography.titleMedium)
         }
         }
+        presentation.focusProblem?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         if (presentation.warnings.isNotEmpty()) {
             val first = presentation.warnings.first()
             val suffix = if (presentation.warnings.size > 1) " · ほか${presentation.warnings.size - 1}件" else ""

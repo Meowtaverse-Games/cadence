@@ -24,6 +24,6 @@
     "pausedRemainingMs": null,
     "pausedActiveMs": null,
     "blocked": false,
-    "nextBoundary": 1800014460000
+    "nextBoundary": 1800000000000
   }
 }

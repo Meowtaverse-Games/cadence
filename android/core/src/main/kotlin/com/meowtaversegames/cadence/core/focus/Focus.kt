@@ -118,7 +118,9 @@ object Focus {
             val graceEnd = d.number("releasedAt")?.let { add(it, 60_000) }
             val blocked = (d.text("phase") == "focus" && state == FocusState.RUNNING &&
                 sub(ends!!, now) <= 14_460_000) || (graceEnd != null && now < graceEnd)
-            val next = listOfNotNull(ends?.takeIf { state == FocusState.RUNNING && it > now },
+            val blockStart = if (d.text("phase") == "focus" && state == FocusState.RUNNING && !blocked)
+                sub(ends!!, 14_460_000).takeIf { it > now } else null
+            val next = listOfNotNull(blockStart, ends?.takeIf { state == FocusState.RUNNING && it > now },
                 graceEnd?.takeIf { it > now }).minOrNull()
             FocusAssessment(true, state, ends, remaining, active, blocked, next)
         } catch (_: ArithmeticException) { invalid }

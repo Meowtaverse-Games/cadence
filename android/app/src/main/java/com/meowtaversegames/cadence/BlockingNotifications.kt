@@ -33,7 +33,9 @@ object BlockingNotifications {
         }.joinToString("\n")
         val end = runtime.decision?.end
         val title = if (runtime.startFailed) "ブロックを始められませんでした"
-            else if (end != null) "集中の時間です · ${clockText(end)} まで" else "設定を読み込めません"
+            else if (end != null) runtime.blockingText().let {
+                listOfNotNull(it.notificationTitle, it.notificationDetail).joinToString("\n")
+            } else "設定を読み込めません"
         return Content(title, warnings)
     }
 
@@ -50,8 +52,10 @@ object BlockingNotifications {
             Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(content.title).setContentText(content.warnings.ifEmpty { "タップして設定を開く" })
-            .setStyle(Notification.BigTextStyle().bigText(content.warnings))
+            .setContentTitle(content.title.lineSequence().first())
+            .setContentText(content.warnings.ifEmpty { content.title.substringAfter('\n', "タップして設定を開く") })
+            .setStyle(Notification.BigTextStyle().bigText(listOf(content.title, content.warnings)
+                .filter { it.isNotEmpty() }.joinToString("\n")))
             .setContentIntent(settings).setOngoing(true).setOnlyAlertOnce(true).build()
     }
 
