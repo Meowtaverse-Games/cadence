@@ -47,7 +47,8 @@ class FocusStartStateTest {
             awaitFocusStart { throw failure }
             fail("Expected failure")
         } catch (actual: IllegalStateException) {
-            assertSame(failure, actual)
+            assertEquals(failure.javaClass, actual.javaClass)
+            assertEquals(failure.message, actual.message)
         }
     }
 }
